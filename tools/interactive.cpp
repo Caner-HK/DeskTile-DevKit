@@ -17,6 +17,7 @@
 #include "preview_storage.h"
 #include "preview_network.h"
 #include "preview_notifications.h"
+#include "preview_toast.h"
 #include <memory>
 #include <chrono>
 #include <thread>
@@ -55,6 +56,7 @@ struct Storage:runtime::PrivateStorageProvider{
  dt_result remove(const runtime::AppContext&,const char*key)override{try{fs::remove(root/keyFile(key));return DT_OK;}catch(...){return DT_ERR_STORAGE;}}
 };
 struct Services:runtime::SystemServiceProvider{
+ PreviewToast toast;
  preview_network::Requests network;
  preview_notifications::Service notifications;runtime::NativeSdkHost* notificationHost=nullptr;
  std::unique_ptr<FileSystem> sharedStorage;SharedDataService shared;LocaleService locales;FileService files;
@@ -84,7 +86,7 @@ struct Services:runtime::SystemServiceProvider{
  dt_result networkRequest(dt_app_context owner,const runtime::AppContext&,dt_bytes input,dt_request_id id)override{return network.start(owner,input,id);}
  dt_result notificationPost(dt_app_context owner,const runtime::AppContext&caller,dt_bytes value,dt_request_id request)override{return notificationHost?notifications.post(*notificationHost,owner,caller,value,request):DT_ERR_INVALID_ARGUMENT;}
  bool notificationsSupported()const override{return true;}
- dt_result cancelRequest(dt_app_context owner,dt_request_id id)override{network.cancel(owner,id);if(keyboard==id){keyboard=0;keyboardOptions.clear();}if(fileRequest==id){fileRequest=0;fileOptions.clear();}if(dataRequest==id){dataRequest=0;dataCaller=nullptr;dataOptions.clear();}return DT_OK;}
+ dt_result cancelRequest(dt_app_context owner,dt_request_id id)override{toast.cancel(owner,id);network.cancel(owner,id);if(keyboard==id){keyboard=0;keyboardOptions.clear();}if(fileRequest==id){fileRequest=0;fileOptions.clear();}if(dataRequest==id){dataRequest=0;dataCaller=nullptr;dataOptions.clear();}return DT_OK;}
  dt_result keyboardShow(dt_app_context,const runtime::AppContext&,dt_bytes options,dt_request_id id)override{if(keyboard)return DT_ERR_BUSY;keyboard=id;keyboardOptions.assign(reinterpret_cast<const char*>(options.data),options.size);return DT_OK;}
  dt_result deviceState(const runtime::AppContext&,dt_device_state_v1&)override;
  bool platformSupported()const override{return true;}
@@ -210,6 +212,7 @@ struct Preview{
   else{menuMotion.begin({0,0,800,480});if(appMenuVisible){menuMotion.mark({{440,0,360,480},DialogMotion::Kind::Right,0},screen.buffer,{0,0,800,480});drawAppMenu();}menuMotion.prepare(screen.buffer,motionNow);}
   menuMotion.submitted(motionNow);
   notificationOverlay.step(services.notifications.queue,notificationBlocked(),motionNow);
+  services.toast.draw(canvas,motionNow);
   notificationOverlay.compose(screen.buffer,motionNow,[&](const NotificationQueue::Item&item){drawNotification(item);});
   if(performance){paintMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-began).count();++frameCount;}
   lastPaint=host.api()->monotonic_ms(owner);ui::motion::presented(uint32_t(lastPaint));
@@ -218,6 +221,7 @@ struct Preview{
  }
  void tick(){if(failed||ticking)return;TickGuard tickGuard(ticking);const auto icons=resources.revision.load();if(iconAppearanceRevision!=icons){iconAppearanceRevision=icons;ui::CanvasComponentTarget::clearImageCache();changed=true;}const auto now=host.api()->monotonic_ms(owner);host.servicePointerRepeat(now);route();auto began=std::chrono::steady_clock::now();check(app->update(now),"Application update");if(performance)updateMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-began).count();route();
   if(frameProbe){const auto elapsed=std::chrono::duration<double,std::milli>(began-frameProbe->start).count();if(elapsed>=frameProbe->duration){if(window)PostMessageW(window,WM_CLOSE,0,0);return;}const bool show=int(elapsed/500)%2==0;if(!menuMotion.moving()&&show!=appMenuVisible)menu();}
+  if(services.toast.step(host,uint32_t(now),notificationBlocked()))changed=true;
   services.processData(host);
   services.network.process(host);
   runtime::NativeSdkHost::RequestCompletion complete;while(host.takeRequestCompletion(owner,complete))send(DT_EVENT_REQUEST_COMPLETE,complete.event);
@@ -227,14 +231,16 @@ struct Preview{
   if(frameNow>=nextFrame){const auto interval=std::chrono::nanoseconds(1000000000/std::clamp(frameLimit,1,60));nextFrame+=interval;if(nextFrame<=frameNow)nextFrame=frameNow+interval;
    if(changed||menuMotion.moving()||host.surfaceRevision()!=revision||damage.w>0||second!=int64_t(now/1000)){second=now/1000;render();}
   }
-  if(performance&&now-metricsAt>=1000){wchar_t text[230];swprintf_s(text,chrome.chinese?L"主机: %.1f FPS    %s 更新: %.2f ms    绘制: %.2f ms    滚动缓存: %zu KiB%s":L"Host: %.1f FPS    %s update: %.2f ms    Paint: %.2f ms    Scroll cache: %zu KiB%s",frameCount*1000.0/std::max<uint64_t>(1,now-metricsAt),nativeRuntime?L"Native":L"JS",updateMs,paintMs,host.scrollCacheBytes()/1024,nativeRuntime?L"":(chrome.chinese?L"    JS 上限: 512 KiB":L"    JS limit: 512 KiB"));metrics=text;frameCount=0;metricsAt=now;if(window){RECT r;GetClientRect(window,&r);r.top=r.bottom-int(28*dpi);InvalidateRect(window,&r,FALSE);}}
+  if(performance&&now-metricsAt>=1000){wchar_t text[230],heap[48]{};
+   if(!nativeRuntime&&app)swprintf_s(heap,chrome.chinese?L"    JS 上限: %zu KiB":L"    JS limit: %zu KiB",static_cast<runtime::JavaScriptAppRunner*>(app.get())->previewHeapBytes()/1024);
+   swprintf_s(text,chrome.chinese?L"主机: %.1f FPS    %s 更新: %.2f ms    绘制: %.2f ms    滚动缓存: %zu KiB%s":L"Host: %.1f FPS    %s update: %.2f ms    Paint: %.2f ms    Scroll cache: %zu KiB%s",frameCount*1000.0/std::max<uint64_t>(1,now-metricsAt),nativeRuntime?L"Native":L"JS",updateMs,paintMs,host.scrollCacheBytes()/1024,heap);metrics=text;frameCount=0;metricsAt=now;if(window){RECT r;GetClientRect(window,&r);r.top=r.bottom-int(28*dpi);InvalidateRect(window,&r,FALSE);}}
   if(host.takeExitRequest(owner)&&window)PostMessageW(window,WM_CLOSE,0,0);
   const bool panelOpen=keyboardWindow||settingsWindow||popupOpen;
   if(!scripted&&!panelOpen&&services.keyboard)openKeyboard();
   if(!panelOpen&&!keyboardWindow&&services.fileRequest&&(!scripted||services.fileOptions.find("files.pick")==std::string::npos))processFile();
   if(!scripted&&!panelOpen&&!keyboardWindow){runtime::NativeSdkHost::PermissionRequestView p;if(host.nextPermissionRequest(p)){auto text=chrome.chinese?wide(std::string("允许此本地预览使用 ")+security::definition(p.permission)->name+"？"):wide(std::string("Allow ")+security::definition(p.permission)->name+" in this local preview?");const bool yes=hostMessage(this,window,chromeText(L"Permission request"),text,true)==IDOK;check(host.resolvePermissionRequest(p.request,yes),"Permission response");dt_permission_result_event result;while(host.takePermissionResult(owner,result))send(DT_EVENT_PERMISSION_RESULT,result);}}
  }
- void pointer(int kind,int x,int y){if(notificationOverlay.pointer(services.notifications.queue,kind,x,y,uint32_t(host.api()->monotonic_ms(owner)),notificationBlocked(),[&](const NotificationQueue::Item&item){dt_notification_event_v1 event{};strcpy_s(event.id,item.id);strcpy_s(event.data,item.data);send(DT_EVENT_NOTIFICATION,event);})){host.cancelPointer();changed=true;tick();return;}if(keyboardWindow||settingsWindow||popupOpen||menuMotion.moving())return;if(appMenuVisible){appMenuPointer(kind,x,y);changed=true;tick();return;}if(kind==0)host.pointerDown(x,y);if(kind==1)host.pointerMove(x,y);if(kind==2)host.pointerUp(x,y);route();changed=true;tick();}
+ void pointer(int kind,int x,int y){if(services.toast.pointer(kind,x,y,uint32_t(host.api()->monotonic_ms(owner)))){host.cancelPointer();changed=true;tick();return;}if(notificationOverlay.pointer(services.notifications.queue,kind,x,y,uint32_t(host.api()->monotonic_ms(owner)),notificationBlocked(),[&](const NotificationQueue::Item&item){dt_notification_event_v1 event{};strcpy_s(event.id,item.id);strcpy_s(event.data,item.data);send(DT_EVENT_NOTIFICATION,event);})){host.cancelPointer();changed=true;tick();return;}if(keyboardWindow||settingsWindow||popupOpen||menuMotion.moving())return;if(appMenuVisible){appMenuPointer(kind,x,y);changed=true;tick();return;}if(kind==0)host.pointerDown(x,y);if(kind==1)host.pointerMove(x,y);if(kind==2)host.pointerUp(x,y);route();changed=true;tick();}
  void releasePointer(int x,int y,const std::function<void()>&releaseCapture){pointer(2,x,y);releaseCapture();}
  void wheel(int x,int y,int delta){if(appMenuVisible||menuMotion.moving()||popupOpen||keyboardWindow||settingsWindow)return;auto*l=host.presentedLayout();if(!l)return;auto h=l->scrollAncestor(x,y);if(h){host.viewScrollTo(h,std::max(0,host.viewScrollOffset(h)-delta));changed=true;tick();}}
  void keyboardReply(const std::string&text,bool accepted){auto id=services.keyboard;services.keyboard=0;services.keyboardOptions.clear();check(host.completeRequest(owner,id,accepted?DT_OK:DT_ERR_CANCELLED,text.data(),text.size()),"Keyboard completion");changed=true;}

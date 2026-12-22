@@ -6,6 +6,9 @@ function suggest(text,language='html',selected=sdk){return support.suggestions(t
 test('HTML completes real tags,typed attributes and valid values without duplicate properties',()=>{
  const tags=suggest('<dt-');assert.ok(tags.some(i=>i.label==='dt-scroll'));assert.ok(tags.some(i=>i.label==='dt-canvas'));assert.ok(!tags.some(i=>i.label==='dt-scroll-view'));
  assert.deepEqual(suggest('<dt-bu').map(i=>i.label),['dt-button']);
+ assert.deepEqual(suggest('<dt-link pre').map(i=>i.label),['prefix']);
+ assert.deepEqual(suggest('<dt-link suf').map(i=>i.label),['suffix']);
+ assert.deepEqual(suggest('<dt-button suf'),[]);
  const attrs=suggest('<dt-button width="120" ');assert.ok(attrs.some(i=>i.label==='button-style'));assert.ok(!attrs.some(i=>i.label==='width'));assert.ok(!attrs.some(i=>i.label==='date-time-config'));
  assert.deepEqual(suggest('<dt-checkbox checked="').map(i=>i.label),['true','false']);
  assert.deepEqual(suggest('<dt-row alignment="').map(i=>i.label),['0','1','2','3']);

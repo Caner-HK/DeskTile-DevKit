@@ -2,22 +2,18 @@
 
 [文档首页](/) / [设计与组件](/components/)
 
-目录从设备的 `UiIcons::Id` 和原始图标资源生成，共 132 个图标。每个预览保持正方形比例。
+目录从设备的 `UiIcons::Id` 和原始图标资源生成，共 139 个图标。每个预览保持正方形比例。
 
 ## 使用方式
 
 [下载全部 DTI 资源与许可](/icon-catalog/icons.zip)。将需要的文件放入应用的 `assets` 目录，通过 [Image 组件](image.md)加载；所有目录条目均可采用这个方式随应用打包。原始 SVG 随 SDK 安装在 `resources/icons/source`，编号清单位于 `resources/icons/catalog.json`。
 
-当前 SDK 1.0 的 `dt-icon` 渲染入口接受 0–120；JavaScript 的 Scaffold、列表和菜单构建器接受 0–103。编号 121 及以后的图形使用包内 DTI 资源。这里同时列出完整设备资源，方便按名称查找。
+当前 SDK 1.1 的 `dt-icon` 渲染入口接受 0–120；JavaScript 的 Scaffold、列表和菜单构建器接受 0–103。编号 121 及以后的图形使用包内 DTI 资源。这里同时列出完整设备资源，方便按名称查找。
 
 ```html
 <dt-icon icon="28" width="40" height="40"/>
 <dt-image resource="assets/Notifications.dti" width="40" height="40"/>
 ```
-
-## 外部图标
-
-在应用页面中使用自己的 SVG、PNG 等图形，可通过 VS Code“导入资源”中的[导入图标 tab](../tools/assets.md#导入图标)导入、预览并保存为 DTI，再用 Image 组件加载。应用身份与桌面磁贴由另一个“应用图标与磁贴”工具管理。
 
 ## 全部图标
 
@@ -155,3 +151,10 @@
 | ![TileDensity](/icon-catalog/TileDensity.png) | TileDensity | 129 | [DTI](/icon-catalog/TileDensity.dti) |
 | ![Notifications](/icon-catalog/Notifications.png) | Notifications | 130 | [DTI](/icon-catalog/Notifications.dti) |
 | ![Background](/icon-catalog/Background.png) | Background | 131 | [DTI](/icon-catalog/Background.dti) |
+| ![RecoveryTools](/icon-catalog/RecoveryTools.png) | RecoveryTools | 132 | [DTI](/icon-catalog/RecoveryTools.dti) |
+| ![SystemUpdate](/icon-catalog/SystemUpdate.png) | SystemUpdate | 133 | [DTI](/icon-catalog/SystemUpdate.dti) |
+| ![Developer](/icon-catalog/Developer.png) | Developer | 134 | [DTI](/icon-catalog/Developer.dti) |
+| ![FilesBrowse](/icon-catalog/FilesBrowse.png) | FilesBrowse | 135 | [DTI](/icon-catalog/FilesBrowse.dti) |
+| ![HighPerformance](/icon-catalog/HighPerformance.png) | HighPerformance | 136 | [DTI](/icon-catalog/HighPerformance.dti) |
+| ![Wallpaper](/icon-catalog/Wallpaper.png) | Wallpaper | 137 | [DTI](/icon-catalog/Wallpaper.dti) |
+| ![ControlCenter](/icon-catalog/ControlCenter.png) | ControlCenter | 138 | [DTI](/icon-catalog/ControlCenter.dti) |

@@ -526,5 +526,33 @@
   {
     "id": 131,
     "name": "Background"
+  },
+  {
+    "id": 132,
+    "name": "RecoveryTools"
+  },
+  {
+    "id": 133,
+    "name": "SystemUpdate"
+  },
+  {
+    "id": 134,
+    "name": "Developer"
+  },
+  {
+    "id": 135,
+    "name": "FilesBrowse"
+  },
+  {
+    "id": 136,
+    "name": "HighPerformance"
+  },
+  {
+    "id": 137,
+    "name": "Wallpaper"
+  },
+  {
+    "id": 138,
+    "name": "ControlCenter"
   }
 ]

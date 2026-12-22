@@ -9,7 +9,7 @@ function fixture(){
  return {view,vscode,config,commands,updates,posts,options,open:extra=>settings.open(vscode,{subscriptions:[]},options,extra),send:m=>listener(m),last:()=>posts.at(-1),get count(){return count;},get removed(){return removed;},dispose(){view.dispose();i18n.configure('en');}};
 }
 test('settings delegates SDK and language to their existing picker and preference commands',async()=>{
- const f=fixture();try{assert.equal(f.open(),f.open());assert.equal(f.count,1);await f.send({action:'ready'});assert.equal(f.last().sdkVersion,'1.0');assert.equal(f.last().location,'activitybar');
+ const f=fixture();try{assert.equal(f.open(),f.open());assert.equal(f.count,1);await f.send({action:'ready'});assert.equal(f.last().sdkVersion,'1.1');assert.equal(f.last().location,'activitybar');
  await f.send({action:'sdk'});await f.send({action:'language',value:'zh-cn'});
  assert.deepEqual(f.commands,[['desktile.sdk'],['desktile.language','zh-cn']]);assert.equal(f.last().busy,false);
  }finally{f.dispose();}assert.equal(f.removed,2);
@@ -52,7 +52,7 @@ test('update results,errors,cancellation and release actions stay inside the sam
  try{
   f.open();await f.send({action:'ready'});
   for(const status of ['available','current','no-releases','incompatible']){
-   updates.check=async options=>{assert.equal(options.installed.sdk,'1.0');assert.ok(options.signal);return {status,installed,release,otherSdk:{sdk:'1.1'}};};
+   updates.check=async options=>{assert.equal(options.installed.sdk,'1.1');assert.ok(options.signal);return {status,installed,release,otherSdk:{sdk:'1.1'}};};
    await f.send({action:'updates'});assert.equal(f.last().updates.busy,false);assert.ok(f.last().updates.message);assert.equal(f.count,1);assert.deepEqual(f.commands,[]);
    if(status==='available'){await f.send({action:'update-open',value:'download'});await f.send({action:'update-open',value:'notes'});assert.deepEqual(opened,[release.download,release.url]);}
   }

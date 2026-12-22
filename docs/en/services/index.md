@@ -12,6 +12,7 @@ The system owns service resources and caller identity. Applications submit reque
 | [Network](network.md) | Requests and completion callbacks |
 | [Background tasks](tasks.md) | Work managed by the system after page exit |
 | [Notifications](notifications.md) | Post, update, cancel and handle clicks |
+| [Toast](toast.md) | Brief feedback with an optional action |
 | [Bluetooth](bluetooth.md) | BLE discovery, connections and subscriptions |
 | [Calendar and tasks](data.md) | Shared records and ownership |
 | [Input](input.md) | System keyboard and editors |

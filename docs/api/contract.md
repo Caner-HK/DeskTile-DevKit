@@ -2,7 +2,7 @@
 
 [文档首页](/) / [API 参考](/api/)
 
-SDK ABI 为 1.0。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄属于创建它的应用。调用可选功能前检查目标设备返回的能力集合。
+SDK ABI 为 1.1。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄属于创建它的应用。调用可选功能前检查目标设备返回的能力集合。
 
 <!-- page-outline -->
 [[toc]]
@@ -77,6 +77,9 @@ SDK ABI 为 1.0。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄
 | 61 | `text-strikethrough` | bool |  |
 | 62 | `date-time-corner-text` | dt_date_time_corner_text_v1 |  |
 | 63 | `navigation-presentation` | dt_navigation_presentation_v1 |  |
+| 64 | `control-center-blocked` | bool |  |
+| 65 | `link-prefix` | utf8 |  |
+| 66 | `link-suffix` | utf8 |  |
 
 ## 事件
 
@@ -103,6 +106,7 @@ SDK ABI 为 1.0。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄
 | 16 | date-time-changed |
 | 17 | language-changed |
 | 18 | notification |
+| 19 | control-center |
 
 ## 运行限制
 
@@ -116,6 +120,8 @@ SDK ABI 为 1.0。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄
 | document_bytes | 65536 |
 | script_bytes | 262144 |
 | javascript_heap_bytes | 524288 |
+| javascript_heap_tiers_bytes | [524288, 655360, 786432, 1048576, 1310720, 1572864] |
+| native_elf_bytes | 786432 |
 | callback_cpu_ms | 100 |
 | module_count | 32 |
 | module_source_bytes | 262144 |
@@ -160,6 +166,7 @@ SDK ABI 为 1.0。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄
 | textStrikethrough | 268435456 |
 | colorSwatch | 536870912 |
 | taskListTiles | 1073741824 |
+| notifications | 2147483648 |
 
 ## 原始定义
 

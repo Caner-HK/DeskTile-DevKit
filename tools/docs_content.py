@@ -29,12 +29,14 @@ COMPONENTS = {
 'loading-bars': ('脉动竖条', '显示内容', '用三根交替变化的竖条表示正在处理。', '适合空间较紧凑的等待区域。使用 dt-progress 的 bars 样式，常用区域为 48×40 px。该样式与移动方块同属进度组件的等待变体；仅有等待状态时使用，已知完成比例时改用[确定进度](progress.md)。任务结束后隐藏或销毁组件。', ['progress-style','width','height','animation-duration','visible'], []),
 'canvas-view': ('画布', '显示内容', '在组件范围内提交自定义绘制命令。HTML 标签使用 dt-canvas。', '使用公开 Canvas 命令结构绘图，保持命令缓冲区与组件生命周期一致。标记预览只呈现静态树，运行时提交的绘图内容需要在设备上检查。', ['width','height','canvas-commands','pointer-input'], ['pointer-down','pointer-move','pointer-up','pointer-cancel']),
 'choice-stepper': ('步进选择器', '操作与输入', '用左右操作在指定范围内逐步调整一个数值。', '设置步长和有效范围，处理 value-changed 后更新业务值。它适用于离散数值；日期和时长优先使用对应选择器。', ['minimum','maximum','step','value','enabled','width'], ['value-changed']),
+'link': ('链接', '列表与弹窗', '在说明文字中提供一个可点击的入口。', '将 `dt-link` 放在列表后的纵向容器中，设置列表的 `has-following-content="true"` 保留分隔线。只有带下划线的主色文字响应轻触。省略前后文时可作为独立链接。每段最多 256 个 UTF-8 字节。用 `ui.link({id: "privacy", text: "隐私权"})` 构建标记，或用 Native 的 `DT_COMPONENT_LINK`。收到 `DT_EVENT_ACTIVATE` 时，根据目标打开对应页面。', ['prefix', 'text', 'suffix', 'enabled'], ['activate']),
 'list-note': ('列表说明', '列表与弹窗', '在列表附近补充与这一组设置相关的说明。', '用一句具体说明解释当前设置的作用。只有条件成立时显示的说明应随状态一起更新 visible。', ['text','visible','foreground-role'], []),
 'document-editor': ('文本编辑器', '操作与输入', '在页面内显示和编辑多行文本，保留光标与滚动位置。', '系统键盘使用 embedded_document 或 embedded_plain_text 呈现时，需要传入所属编辑器句柄。保存文本前处理输入完成或取消结果。', ['text','height','document-headings','document-cursor','document-scroll','document-focused'], ['text-changed','focus','blur']),
 'date-time-picker': ('日期时间选择器', '操作与输入', '以系统数字选择组件编辑日期、时间或两者。', '通过 createDateTimePicker 或 configureDateTimePicker 设置日期范围、时间范围与分钟步长，接收 onDateTimeChanged 回调后保存选择。', ['width','date-time-config','date-time-corner-text'], ['date-time-changed']),
 'duration-picker': ('时长选择器', '操作与输入', '编辑以时、分、秒表示的持续时间，适合计时和播放间隔。', 'value、minimum 和 maximum 使用秒。时长选择器的角标使用时间组的三个列字段；收到数值变化事件后保存新的秒数。', ['width','value','minimum','maximum','date-time-corner-text'], ['value-changed'])
 }
 PROPERTIES = {
+'prefix':'链接前的说明文字。','suffix':'链接后的说明文字或标点。',
 'width':'组件宽度，单位为像素。','height':'组件高度，单位为像素。','max-height':'组件允许使用的最大高度。',
 'background':'背景颜色，按 0xRRGGBB 表示。','foreground':'直接指定前景颜色。','foreground-role':'选择主题中的文字或图标颜色角色。',
 'status-bar-background':'指定该页面相邻状态栏的背景颜色。','status-bar-foreground':'指定状态栏文字与图标的颜色。',

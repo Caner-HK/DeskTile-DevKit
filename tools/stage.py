@@ -1,4 +1,4 @@
-"""Stage SDK 1.0 source dependencies into the DevKit distribution."""
+"""Stage SDK 1.1 source dependencies into the DevKit distribution."""
 from pathlib import Path
 import hashlib,json,shutil,re,struct,subprocess,sys,zipfile
 from PIL import Image
@@ -11,6 +11,44 @@ def copy(source,target):
     if source.is_dir():shutil.copytree(source,target,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
     else:shutil.copyfile(source,target)
 
+def stage_toast():
+    target=DEST/'examples/toast-js'
+    source=REPO/'samples/toast-js'
+    for entry in ['src','assets','locales','manifest.json','desktile.json']:
+        copy(source/entry,target/entry)
+    copy(ROOT/'LICENSE',target/'LICENSE')
+    copy(ROOT/'NOTICE',target/'NOTICE')
+    copy(REPO/'assets/ui-icons/LICENSE',target/'licenses/icons-MIT.txt')
+    copy(REPO/'assets/ui-icons/LICENSE-MATERIAL-SYMBOLS',target/'licenses/icons-Apache-2.0.txt')
+    copy(REPO/'assets/ui-icons/MATERIAL-SYMBOLS.md',target/'licenses/MATERIAL-SYMBOLS.md')
+    downloads=ROOT/'docs/.vuepress/public/downloads'
+    downloads.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(downloads/'toast-js.zip','w',zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(target.rglob('*')):
+            if path.is_file():
+                info=zipfile.ZipInfo('toast-js/'+path.relative_to(target).as_posix())
+                archive.writestr(info,path.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+
+def stage_version():
+    config=json.loads((ROOT/'package.json').read_text(encoding='utf-8'))
+    version=config['desktileSdk']['default']
+    contract=DEST/'sdk/contract'
+    abi=json.loads((contract/'desktile-api.json').read_text(encoding='utf-8'))['abi']
+    supported=json.loads((contract/'manifest.schema.json').read_text(encoding='utf-8'))['properties']['sdk']['properties']['target']['enum']
+    if version!=f"{abi['major']}.{abi['minor']}" or supported!=config['desktileSdk']['supported']:
+        raise SystemExit('DevKit version settings and SDK contracts differ')
+    for name in ('scaffold-js','scaffold-native'):
+        path=DEST/'examples'/name/'manifest.json'
+        data=json.loads(path.read_text(encoding='utf-8'))
+        data['sdk']={'minimum':version,'target':version}
+        path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+    manifest={'product':'DeskTile SDK','sdk':version,'devkit':config['version'],'toolRevision':config['desktileSdk']['toolRevision'],'files':[]}
+    for p in sorted(DEST.rglob('*')):
+        if p.is_file() and p.name!='delivery-manifest.json' and '__pycache__' not in p.parts and p.suffix!='.pyc':
+            manifest['files'].append({'path':p.relative_to(DEST).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
+    (DEST/'delivery-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
+    print('SDK',version,'staged:',len(manifest['files']),'files')
+
 def main():
     if DEST.resolve().parent!=ROOT.resolve() or DEST.name!='sdk-bundle':raise SystemExit('Invalid staging directory')
     if DEST.exists():shutil.rmtree(DEST)
@@ -22,7 +60,7 @@ def main():
     copy(ROOT/'tools/icon_asset.py',DEST/'tools/icon_asset.py')
     copy(ROOT/'tools/tile_artwork.py',DEST/'tools/tile_artwork.py')
     copy(ROOT/'tools/image_asset.py',DEST/'tools/image_asset.py')
-    for name in ['build_dtapp.py','build_native_app.py','locale_catalog.py','tile_icon_resources.py','notification_icon.py','build_dti.py']:
+    for name in ['build_dtapp.py','build_native_app.py','locale_catalog.py','tile_icon_resources.py','notification_icon.py','build_dti.py','verify_sdk_delivery.py']:
         copy(REPO/'tools'/name,DEST/'tools'/name)
     for p in (REPO/'sdk/javascript').glob('*.js'):
         copy(p,DEST/'examples/scaffold-js/ui'/p.name)
@@ -55,10 +93,11 @@ def main():
         copy(REPO/'assets/ui-icons/MATERIAL-SYMBOLS.md',target/'licenses/MATERIAL-SYMBOLS.md')
         (target/'NOTICE').write_text('DeskTile '+name+' example\nCopyright 2026 Caner\n\nApplication source is licensed under Apache-2.0.\nIcon resources retain their original licenses; see licenses/.\n',encoding='utf-8')
         kind='native' if name=='native-todo' else 'javascript'
-        (target/'desktile.json').write_text(json.dumps({'sdk':'1.0','target':'esp32s3' if kind=='native' else 'portable'}),encoding='utf-8')
+        sdk_version=json.loads((target/'manifest.json').read_text(encoding='utf-8'))['sdk']['target']
+        (target/'desktile.json').write_text(json.dumps({'sdk':sdk_version,'target':'esp32s3' if kind=='native' else 'portable'}),encoding='utf-8')
         guide={'notes-js':'notes','timer-js':'timer','native-todo':'todo'}[name]
         command='desktile build .'+(' --compiler "PATH/TO/xtensa-esp32s3-elf-g++.exe"' if kind=='native' else '')
-        (target/'README.md').write_text(f'# {name}\n\nDeskTile SDK 1.0 / {kind}\n\n```sh\n{command}\n```\n\nThe package is written to dist/. Copy it to the SD user Packages directory and install it on the device.\n\nThis is the original application package ID. Change manifest.json id before installing your own derivative alongside the original application.\n\nRun `desktile docs` and open Examples / {guide}.\n\nLicense: Apache-2.0. Icon notices: licenses/.\n',encoding='utf-8')
+        (target/'README.md').write_text(f'# {name}\n\nDeskTile SDK {sdk_version} / {kind}\n\n```sh\n{command}\n```\n\nThe package is written to dist/. Copy it to the SD user Packages directory and install it on the device.\n\nThis is the original application package ID. Change manifest.json id before installing your own derivative alongside the original application.\n\nRun `desktile docs` and open Examples / {guide}.\n\nLicense: Apache-2.0. Icon notices: licenses/.\n',encoding='utf-8')
         with zipfile.ZipFile(downloads/(name+'.zip'),'w',zipfile.ZIP_DEFLATED) as archive:
             for p in sorted(target.rglob('*')):
                 if p.is_file():archive.write(p,name+'/'+p.relative_to(target).as_posix())
@@ -75,11 +114,7 @@ def main():
     import cairosvg
     cairosvg.svg2png(bytestring=mark.replace('<svg ','<svg fill="#ff9900" ',1).encode(),output_width=128,output_height=128,write_to=str(ROOT/'assets/logo.png'))
     copy(ROOT/'assets/logo.png',public/'favicon.png')
-    manifest={'product':'DeskTile SDK','sdk':'1.0','devkit':json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version'],'files':[]}
-    for p in sorted(DEST.rglob('*')):
-        if p.is_file() and p.name!='delivery-manifest.json':
-            manifest['files'].append({'path':p.relative_to(DEST).as_posix(),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
-    (DEST/'delivery-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
-    print('SDK 1.0 staged:',len(manifest['files']),'files')
+    stage_toast()
+    stage_version()
 
 if __name__=='__main__':main()

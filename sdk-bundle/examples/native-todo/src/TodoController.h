@@ -1,5 +1,8 @@
 #pragma once
 #include "TodoModel.h"
+#if defined(DESKTILE_MODULE_TODO) || defined(DESKTILE_TEST_PAGED_TODO)
+#include "TodoRows.h"
+#endif
 #include "TodoTexts.h"
 #include <desktile/native_sample.hpp>
 #include <desktile/sdk.hpp>
@@ -15,6 +18,7 @@ enum class Page { Lists, Tasks, EditList, EditTask, Date };
 enum class Operation { None, Register, List, Get, Save, Verify, Delete, Toggle };
 enum class Modal { None, Error, Leave, Delete };
 struct Handles {
+    dt_handle reminder=0,reminderRow=0;
     dt_handle bar=0,back=0,add=0,save=0,remove=0,retry=0;
     dt_handle scroll=0,title=0,due=0,notes=0,color[desktile::sdk::color_palette::capacity]{},rows[16]{},checks[8]{},names[8]{},details[8]{},words[8]{},marks[8]{};
     dt_handle listEdit[16]{},listDelete[16]{},iconChoices[desktile::sdk::task_list::iconCount]{};
@@ -33,9 +37,17 @@ struct Application {
     Page page=Page::Lists,returnPage=Page::Lists;
     Modal modal=Modal::None;
     Text error=Text::ReadError;
-    Record records[64]{},staging[64]{},draft{},original{},list{};
+    Record draft{},original{},list{};
     struct ListPreview {char latest[193]{};uint8_t count=0,completed=0;};
+#if defined(DESKTILE_MODULE_TODO) || defined(DESKTILE_TEST_PAGED_TODO)
+    Rows<Record,64> records,staging;
+    Rows<ListPreview,16> listPreviews,stagedPreviews;
+    void discardBatch(){staging.reset();stagedPreviews.reset();}
+#else
+    Record records[64]{},staging[64]{};
     ListPreview listPreviews[16]{},stagedPreviews[16]{};
+    void discardBatch(){}
+#endif
     unsigned count=0,stagedCount=0,windowStart=0;
     struct ViewItem {unsigned record=UINT32_MAX,group=0;int y=0,height=0;};
     ViewItem viewItems[67]{};

@@ -5,6 +5,7 @@ DeskTile's Apache-2.0 license applies to its own content. The following componen
 | Component | Use | Terms included |
 | --- | --- | --- |
 | QuickJS-ng | Local JavaScript preview runtime | `licenses/QuickJS.txt` |
+| miniz 1.15 (Rich Geldreich) | Script decompression in the Windows preview | Public domain (Unlicense) |
 | cJSON | Native JSON parsing | `licenses/cJSON.txt` |
 | Existing DeskTile icon sources | SDK icons and examples | `licenses/icons-MIT.txt` |
 | Google Material Symbols | SDK icons and examples | `licenses/icons-Apache-2.0.txt` |

@@ -44,6 +44,11 @@ exports.choicePolicy=function(count){
     if(!Number.isInteger(count)||count<0||count>256)throw new Error("Invalid choice count");
     return Object.freeze({opensPicker:count>=4,next:function(selected){if(!Number.isInteger(selected)||selected<0||selected>=count)throw new Error("Invalid selected index");return (selected+1)%count;}});
 };
+exports.link=function(options){
+    return '<dt-link'+(options.id?' id="'+id(options.id)+'"':'')+
+        (options.prefix?' prefix="'+escape(options.prefix)+'"':'')+' text="'+escape(options.text)+'"'+
+        (options.suffix?' suffix="'+escape(options.suffix)+'"':'')+'/>';
+};
 exports.listNote=function(options){
     options=options||{};return '<dt-list-note'+(options.id?' id="'+id(options.id)+'"':'')+' text="'+escape(options.text||'')+'"/>';
 };

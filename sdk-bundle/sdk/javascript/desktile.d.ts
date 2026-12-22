@@ -50,6 +50,7 @@ declare namespace DeskTile {
   function byId(id: string): number;
   function setText(handle: number, property: number, value: string): number;
   function setNumber(handle: number, property: number, value: number): number;
+  /** Property 64 on a root page reserves the top edge while true. */
   function setBoolean(handle: number, property: number, value: boolean): number;
   function setColor(handle: number, property: number, value: number): number;
   function setBytes(handle: number, property: number, value: ArrayBuffer): number;
@@ -66,7 +67,14 @@ declare namespace DeskTile {
     /** Event timestamp in Unix seconds, in the past or future. Defaults to posting time. */
     eventTime?: number;
   }
-  /** Returns a positive request ID or a negative SDK error. App identity comes from the host. */
+  type ToastIcon = "check"|"close"|"refresh"|"open"|"delete"|"copy"|"settings"|"save"|"info"|`${string}.dti`;
+  type ToastOptions = {leading?: ToastIcon} & (
+    {label?: string; icon?: never} |
+    {label?: never; icon: ToastIcon}
+  );
+  /** Completes with {action: boolean}. Custom DTI icons use 28 px on the left and 24 px on the right. */
+  function showToast(message: string, options?: ToastOptions): number;
+  /** Post a local notification and return the request ID or a negative SDK error. */
   function postNotification(options: NotificationOptions): number;
   function updateNotification(options: NotificationOptions): number;
   function cancelNotification(id: string): number;
@@ -100,6 +108,10 @@ declare function onLifecycle(event: number): void;
 
 declare namespace DeskTile {
   function destroy(target:number):number;
+  function getBytesResult(handle:number, property:number):{result:number;data:ArrayBuffer|null};
+  function userFilesList(path:string, offset?:number, options?:DeskTileScopeOptions):number;
+  /** @internal */
+  function _decodeUtf8(buffer:ArrayBuffer):string;
   function storageReadResult(key:string):import("./platform").StorageReadResult;
   function platformRequest(json:string,settings?:import("./platform").RequestScope):number;
   function platform(operation:string,options?:Record<string,unknown>,settings?:import("./platform").RequestScope):number;
@@ -128,5 +140,6 @@ declare namespace DeskTile {
 declare function onPointer(kind:number,event:import("./components").PointerEvent):void;
 declare function onDateTimeChanged(target:number,day:number,minute:number):void;
 declare function onLanguageChanged(locale:string):void;
-/** Delivered after the banner opens this application. */
+/** Receives the selected control_center ID. Legacy shortcuts pass no arguments. */
+declare function onControlCenter(actionId?:string):void;
 declare function onNotification(notification: {id:string;data:string}):void;

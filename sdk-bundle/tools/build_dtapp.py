@@ -39,7 +39,7 @@ def require_path(root: Path, value: object, label: str) -> str:
 
 def validate_manifest(root: Path, manifest: dict) -> None:
     required = {"manifest_version", "id", "name", "version", "version_code", "runtime", "entry", "sdk", "icons", "tile", "permissions", "metadata"}
-    if set(manifest)!=required or isinstance(manifest.get("manifest_version"), bool) or manifest.get("manifest_version") != 1:
+    if set(manifest)-{"control_center"}!=required or isinstance(manifest.get("manifest_version"), bool) or manifest.get("manifest_version") != 1:
         fail("manifest fields do not match version 1")
     if 'metadata' in manifest:
         metadata=manifest['metadata']
@@ -66,6 +66,8 @@ def validate_manifest(root: Path, manifest: dict) -> None:
         if any(v>255 for v in parts):fail('SDK version exceeds 255')
         return parts
     if not isinstance(sdk,dict) or set(sdk)!={'minimum','target'}:fail('invalid SDK fields')
+    supported=json.loads((Path(__file__).resolve().parents[1]/'sdk/contract/manifest.schema.json').read_text(encoding='utf-8'))['properties']['sdk']['properties']['target']['enum']
+    if any(v not in supported for v in sdk.values()):fail('unsupported SDK version')
     if api_version(sdk['minimum'])>api_version(sdk['target']):fail('minimum SDK exceeds target')
     tile=manifest.get('tile')
     if not isinstance(tile,dict) or not {'default_size','supported_sizes'}<=set(tile) or set(tile)-{'default_size','supported_sizes','names','transition_color','appearance_transition_colors','full_image','show_title'}:fail('invalid tile fields')
@@ -91,6 +93,30 @@ def validate_manifest(root: Path, manifest: dict) -> None:
     permissions=manifest.get('permissions')
     known={entry['id'] for entry in json.loads((Path(__file__).resolve().parents[1]/'sdk/contract/permissions.json').read_text(encoding='utf-8'))['permissions'] if not entry.get('implicit')}
     if not isinstance(permissions,list) or len(permissions)>16 or any(not isinstance(p,str) or p not in known for p in permissions) or len(set(permissions))!=len(permissions):fail('invalid permissions')
+    if 'control_center' in manifest:
+        actions=manifest['control_center']
+        if 'control-center' not in permissions or api_version(sdk['minimum'])<(1,1):
+            fail('control_center requires permission control-center and minimum SDK 1.1')
+        if not isinstance(actions,list) or not 1<=len(actions)<=4:
+            fail('control_center must contain 1 to 4 actions')
+        ids=set()
+        for action in actions:
+            if not isinstance(action,dict) or set(action)!={'id','name'}:
+                fail('control_center entries require id and name')
+            key=action['id']
+            if not isinstance(key,str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,15}',key) or key in ids:
+                fail('invalid or duplicate control_center action id')
+            ids.add(key)
+            labels=action['name']
+            if isinstance(labels,str):
+                labels={'en':labels}
+            if (not isinstance(labels,dict) or not labels or set(labels)-{'zh-CN','zh-HK','en','en-US'}
+                    or {'en','en-US'}<=set(labels)):
+                fail('invalid control_center name locales')
+            for label in labels.values():
+                if (not isinstance(label,str) or not 1<=len(label.encode('utf-8'))<=31
+                        or any(ord(c)<32 or ord(c)==127 for c in label)):
+                    fail('control_center names must be 1 to 31 UTF-8 bytes without control characters')
     runtime = manifest.get("runtime")
     entry = manifest.get("entry")
     if not isinstance(entry, dict):

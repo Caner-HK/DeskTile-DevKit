@@ -2,6 +2,7 @@ dt_result Services::deviceState(const runtime::AppContext&,dt_device_state_v1&st
 dt_result Services::platformRequest(dt_app_context owner,const runtime::AppContext&caller,dt_bytes input,dt_request_id id){
  if(fileRequest)return DT_ERR_BUSY;auto root=parse(std::vector<uint8_t>(input.data,input.data+input.size));if(!root||num(root.get(),"schema")!=1)return DT_ERR_INVALID_ARGUMENT;
  const std::string op=str(root.get(),"operation");
+ if(op=="toast.show")return toast.show(*notificationHost,owner,id,root.get(),input);
  const bool selected=selections.count(str(root.get(),"path"))!=0;
  if(op.compare(0,5,"data.")==0||op.compare(0,7,"locale.")==0||(op.compare(0,6,"files.")==0&&op!="files.pick"&&!selected)){if(dataRequest)return DT_ERR_BUSY;dataOptions.assign(reinterpret_cast<const char*>(input.data),input.size);dataRequest=id;dataOwner=owner;dataCaller=&caller;return DT_OK;}
  if(op!="files.pick"&&op!="files.read"&&op!="files.write")return DT_ERR_NOT_SUPPORTED;

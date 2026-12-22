@@ -2,11 +2,11 @@
   "name": "desktile-devkit",
   "displayName": "DeskTile DevKit",
   "description": "%description%",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "desktileSdk": {
-    "toolRevision": 2,
-    "default": "1.0",
-    "supported": ["1.0"]
+    "toolRevision": 3,
+    "default": "1.1",
+    "supported": ["1.0", "1.1"]
   },
   "publisher": "caner",
   "repository": {"type":"git","url":"https://github.com/Caner-HK/DeskTile-DevKit.git"},

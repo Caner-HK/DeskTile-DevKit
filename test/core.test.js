@@ -1,6 +1,29 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const core=require('../lib/core');
+test('Tools 3 checks SDK ranges and Control Center action declarations',async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'dt-center-'));
+ try{
+  const app=path.join(root,'sample');
+  await core.create(app,{id:'com.example.actions',name:'Actions',author:'Test'});
+  const m=core.project(app).manifest;
+  assert.deepEqual(m.sdk,{minimum:'1.1',target:'1.1'});
+  assert.equal(core.manifestIssue({...m,sdk:{minimum:'1.0',target:'1.0'}}),null);
+  assert.equal(core.manifestIssue({...m,sdk:{minimum:'1.0',target:'1.1'}}),null);
+  assert.ok(core.manifestIssue({...m,sdk:{minimum:'1.1',target:'1.0'}}));
+  m.permissions=['control-center'];
+  m.control_center=['one','two','three','four'].map(id=>({id,name:{en:id,'zh-CN':'计时'}}));
+  assert.equal(core.manifestIssue(m),null);
+  assert.ok(core.manifestIssue({...m,permissions:[]}));
+  assert.ok(core.manifestIssue({...m,sdk:{minimum:'1.0',target:'1.1'}}));
+  assert.ok(core.manifestIssue({...m,control_center:[...m.control_center,{id:'five',name:'5'}]}));
+  assert.ok(core.manifestIssue({...m,control_center:[{id:'a',name:'计'.repeat(11)}]}));
+  assert.ok(core.manifestIssue({...m,control_center:[m.control_center[0],m.control_center[0]]}));
+  fs.writeFileSync(path.join(app,'manifest.json'),JSON.stringify(m));
+  const result=await core.build(app);
+  assert.deepEqual(core.inspect(result.package).manifest.control_center,m.control_center);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
 test('path containment accepts a drive root and rejects siblings and other volumes',()=>{
  const volume=path.parse(process.cwd()).root;
  assert.equal(core.isWithin(volume,path.join(volume,'desktile/user/Packages')),true);

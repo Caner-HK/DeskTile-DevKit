@@ -25,15 +25,15 @@ Enable USB debugging input and output and release other programs using the seria
 
 Device packages require `xtensa-esp32s3-elf-g++` and its matching `xtensa-esp32s3-elf-strip` in the same directory. Tools check explicit configuration, PATH, `IDF_TOOLS_PATH`, the user's `.espressif/tools` and common Espressif installation directories. Validation checks that the compiler runs and targets Xtensa.
 
-If the toolchain is missing, open the compiler row's **More actions → Find toolchain** to search its installation directory, or **Choose compiler** to select the executable. A validated selection is saved to the VS Code user setting `desktile.compilerPath`. **More actions → Toolchain setup guide** opens Espressif's official Windows setup guide. Install the ESP32-S3 tools, then check again. CLI `--compiler` or `DESKTILE_COMPILER` settings take precedence over automatic discovery.
+If the toolchain is missing, open the compiler row's **More actions → Find toolchain** to search its installation directory, or **Choose compiler** to select the executable. A validated selection is saved to the VS Code user setting `desktile.compilerPath`. **Install toolchain** opens Espressif's official Windows setup guide. Install the ESP32-S3 tools, then check again. CLI `--compiler` or `DESKTILE_COMPILER` settings take precedence over automatic discovery.
 
 A toolchain error during Native builds opens Environment with **Retry build**. Native desktop preview uses MSVC; device packages use Xtensa. Configure each environment for its own target.
 
 ### Tool and SDK versions
 
-DevKit tool versions and SDK versions are recorded separately. This edition is **SDK 1.0, Tools 2**, with the VS Code/npm package version **1.0.1**. SDK **1.0** is bundled and supported. `desktile --version`, CLI environment results and release manifests show the SDK and tool revision separately.
+DevKit tool versions and SDK versions are recorded separately. This edition is **SDK 1.1, Tools 3**, with the VS Code/npm package version **1.1.0**. SDK **1.1** is bundled. SDK 1.0 projects remain supported. `desktile --version`, CLI environment results and release manifests show the SDK and tool revision separately.
 
-Tool revisions increase within each SDK series: SDK 1.0 Tools 1, SDK 1.0 Tools 2, and so on. A new SDK series starts with Tools 1. This release is Tools 2; subsequent updates increment the tool revision and corresponding package version. Each tool release declares its supported SDKs. Applications select their SDK through `sdk.target` and manage their own `version` and `version_code`. Updating tools preserves the saved SDK path; developers can explicitly select another SDK supported by that release.
+Tools 3 follows SDK 1.0 Tools 2. Tool revisions continue across SDK versions. Each tool release declares its supported SDKs. Applications select their SDK through `sdk.target` and manage their own `version` and `version_code`. Updating tools preserves the saved SDK path; developers can explicitly select another SDK supported by that release.
 
 ### Check for updates
 

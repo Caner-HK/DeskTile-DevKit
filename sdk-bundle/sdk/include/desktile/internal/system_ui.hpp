@@ -51,6 +51,11 @@ public:
     virtual void cancelUserImage(dt_app_context) {}
     virtual bool drawPackageIcon(dt_app_context,const PackageIconResult &,const Rect &) {return false;}
     virtual bool embeddedDocument(dt_app_context,EmbeddedDocumentView &) const {return false;}
+    // User-relative path. Applications may propose a wallpaper, only the system can apply it.
+    virtual dt_result openWallpaperPreview(dt_app_context,const char *) {return DT_ERR_NOT_SUPPORTED;}
+    virtual void setFileListOrder(dt_app_context,const FileListOrder *) {}
+    virtual dt_result openFileReceive(dt_app_context) {return DT_ERR_NOT_SUPPORTED;}
+    virtual bool receivingFiles()const{return false;}
 };
 
 }  // namespace sdk::internal

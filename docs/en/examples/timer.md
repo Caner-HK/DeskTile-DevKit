@@ -17,6 +17,14 @@ Read the manifest, `src/index.html` for pickers/display/buttons, `src/main.js` f
 
 Follow start, stop and restore, and how updates calculate remaining and overdue time. The duration component supplies a numeric value; the application owns the timer state. Restoring after exit uses saved data and recalculation. Independent continued work uses [tasks](../services/tasks.md); reminders use [notifications](../services/notifications.md).
 
+## Start a timer from Control center
+
+This sample uses SDK 1.1. When the user dismisses the first completed countdown, `dismissAlarm()` introduces the shortcut if the permission is undecided. Only **Try it** requests permission 18. **Cancel** saves the choice and skips the introduction on later runs.
+
+After granting permission, the user can add Timer under **Settings → Personalization → Control center**. Tapping the tile calls `onControlCenter()` to repeat the last duration. An active countdown keeps running.
+
+The root page reserves the top edge with property 64 during a countdown and releases it on pause or completion. See [Control center permissions](../services/permissions.md#control-center).
+
 ## Build
 
 The three shortcuts default to 1, 5 and 15 minutes. Starting a new timer moves its duration to the front of the three most recently started distinct durations. Selecting a duration or resuming a paused timer preserves the existing order. Shortcuts persist with timer state across restarts. The `timer-v1` private record reads older formats and migrates them when next saved.

@@ -1,0 +1,24 @@
+<dt-page id="page">
+  <dt-system-bar id="bar" height="72">
+    <dt-row alignment="1" flex-grow="1">
+      <dt-button id="back" accessibility-label="回到桌面" width="96" height="72" button-style="5" padding="0,8,0,0" alignment="1" justification="1"><dt-icon id="navigation-icon" icon="13" width="32" height="32"></dt-icon></dt-button>
+      <dt-image resource="assets/application.dti" width="40" height="40" margin="0,18,4,22" foreground-role="1"></dt-image>
+      <dt-text id="bar-title" text="Toast 测试" font-size="32" flex-grow="1"></dt-text>
+    </dt-row>
+  </dt-system-bar>
+  <dt-column>
+    <dt-text id="status" text="选择一种样式" font-size="20" height="64" padding="0,24,0,24" foreground-role="3"></dt-text>
+    <dt-scroll id="scroll" flex-grow="1">
+      <dt-list>
+        <dt-list-row id="plain" text="纯文字" height="64" font-size="20"></dt-list-row>
+        <dt-list-row id="leading" text="左侧图标" height="64" font-size="20"></dt-list-row>
+        <dt-list-row id="label" text="文字操作" height="64" font-size="20"></dt-list-row>
+        <dt-list-row id="symbol" text="图标操作" height="64" font-size="20"></dt-list-row>
+        <dt-list-row id="both" text="左侧图标和文字操作" height="64" font-size="20"></dt-list-row>
+        <dt-list-row id="custom" text="自定义双图标" height="64" font-size="20"></dt-list-row>
+        <dt-list-row id="wrap" text="两行文字" height="64" font-size="20"></dt-list-row>
+        <dt-list-row id="overflow" text="超长文字" height="64" font-size="20"></dt-list-row>
+      </dt-list>
+    </dt-scroll>
+  </dt-column>
+</dt-page>

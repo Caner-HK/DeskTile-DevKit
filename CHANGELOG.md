@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0] - 2026-12-22
+
+SDK 1.1, Tools 3. Existing SDK 1.0 projects remain supported.
+
+- Added Toast feedback to the JavaScript and Native C++ SDKs and the Windows interactive preview.
+- Added a multilingual Toast sample with eight message and action combinations.
+- Updated the Windows preview to report the selected QuickJS heap budget and load compressed scripts.
+- Updated the bilingual API reference and JavaScript declarations.
+- Added Control Center actions, permission diagnostics and page-level gesture control.
+- Added Link components and dedicated notification icon validation.
+- Aligned SDK version checks across the CLI, VS Code extension and package builder.
+
 ## [1.0.1] - 2026-11-02
 
 SDK 1.0, Tools 2. The SDK series remains 1.0.

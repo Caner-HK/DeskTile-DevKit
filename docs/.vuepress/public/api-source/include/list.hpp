@@ -6,7 +6,7 @@ struct ListDividerContext {
     bool atViewportEdge=false,hasFollowingContent=false,scrolling=false;
 };
 inline constexpr bool listDividerVisible(ListDividerContext value){
-    return !value.last||value.hasFollowingContent||(!value.scrolling&&value.contentHeight<value.viewportHeight&&!value.atViewportEdge);
+    return !value.last||value.hasFollowingContent||(!value.scrolling&&value.contentHeight<=value.viewportHeight);
 }
 inline constexpr bool listDividerVisible(bool last,int contentHeight,int viewportHeight,bool atViewportEdge=false,bool hasFollowingContent=false){
     return listDividerVisible({last,contentHeight,viewportHeight,atViewportEdge,hasFollowingContent,false});

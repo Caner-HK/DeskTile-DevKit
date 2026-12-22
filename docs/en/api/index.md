@@ -1,6 +1,8 @@
-# SDK 1.0 API reference
+# SDK 1.1 API reference
 
 [Documentation home](/en/)
+
+[Toast](../services/toast.md) — SDK 1.1
 
 Read a [service guide](../services/) for the workflow, then use these exact bundled signatures for parameters and results.
 

@@ -20,6 +20,13 @@ struct Ui {
     uint32_t exitIcon(){dt_launch_info_v1 info{};dt_mutable_bytes value{reinterpret_cast<uint8_t*>(&info),sizeof(info),0};return api->resource_read(owner,DT_SYSTEM_LAUNCH_INFO_RESOURCE,&value)==DT_OK&&value.size==sizeof(info)?info.exit_icon:11;}
     dt_handle header(const char *title,uint32_t exitIcon){auto bar=create(DT_COMPONENT_SYSTEM_BAR,root);size(bar,800,72);auto back=button(bar,"",exitIcon,DT_BUTTON_NAVIGATION);size(back,96,72);auto titleNode=label(bar,title,32,72);set(titleNode,DT_PROPERTY_MARGIN,dt_edge_insets{0,0,0,24});return back;}
     dt_handle body(){auto node=create(DT_COMPONENT_COLUMN,root);set(node,DT_PROPERTY_PADDING,dt_edge_insets{24,24,24,24});set(node,DT_PROPERTY_GAP,int32_t(16));return node;}
+    dt_handle link(dt_handle parent,const char *label,const char *prefix="",const char *suffix=""){
+        auto node=create(DT_COMPONENT_LINK,parent);
+        text(node,label);
+        if(prefix&&*prefix)text(node,prefix,DT_PROPERTY_LINK_PREFIX);
+        if(suffix&&*suffix)text(node,suffix,DT_PROPERTY_LINK_SUFFIX);
+        return node;
+    }
     dt_handle listNote(dt_handle parent,const char *value){auto node=create(DT_COMPONENT_LIST_NOTE,parent);text(node,value);return node;}
     struct StepperHandles{dt_handle increment,value,decrement;};
     StepperHandles numberStepper(dt_handle parent,const char *value,const char *unit,int width=128,sdk::StepperStyle style={}){

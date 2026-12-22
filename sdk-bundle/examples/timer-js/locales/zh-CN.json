@@ -1,4 +1,11 @@
 {
+  "centerTitle":"从控制中心开始计时？",
+  "centerBody":"将计时器添加到控制中心后，轻点磁贴就能按上次的时长开始倒计时。",
+  "centerTry":"试一试",
+  "centerReason":"允许后，可将计时器添加到控制中心，快速开始上次的倒计时。",
+  "centerAdd":"前往“设置 → 个性化 → 控制中心”添加计时器。",
+  "centerDenied":"请在权限管理器中允许计时器使用控制中心。",
+  "centerBusy":"暂时无法申请权限，请稍后重试。",
   "title":"计时器","duration":"倒计时时长","about":"关于计时器","saveFailureTitle":"保存失败",
   "ready":"准备就绪","running":"计时中","paused":"已暂停","expired":"时间到","saveFailed":"计时正常，状态保存失败",
   "one":"1 分钟","five":"5 分钟","fifteen":"15 分钟","custom":"设置时长",

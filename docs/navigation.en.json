@@ -236,6 +236,10 @@
             "link": "/en/components/list-row.md"
           },
           {
+            "text": "Link",
+            "link": "/en/components/link.md"
+          },
+          {
             "text": "List note",
             "link": "/en/components/list-note.md"
           },
@@ -286,6 +290,10 @@
       {
         "text": "Notifications",
         "link": "/en/services/notifications.md"
+      },
+      {
+        "text": "Toast",
+        "link": "/en/services/toast.md"
       },
       {
         "text": "Bluetooth BLE",

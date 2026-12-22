@@ -1,7 +1,8 @@
 {
   "product": "DeskTile SDK",
-  "sdk": "1.0",
-  "devkit": "1.0.1",
+  "sdk": "1.1",
+  "devkit": "1.1.0",
+  "toolRevision": 3,
   "files": [
     {
       "path": "examples/native-todo/assets/application.dti",
@@ -65,8 +66,8 @@
     },
     {
       "path": "examples/native-todo/manifest.json",
-      "bytes": 535,
-      "sha256": "00471fddf0849bedf8c930800dcc52dbc045a9f1cd6496aef6c6a44ce5a7e9a2"
+      "bytes": 552,
+      "sha256": "f52ee21dd37c6e7b0d14df2f5fdbb3d85a3ccdab62b7c0fd642b146ff0159966"
     },
     {
       "path": "examples/native-todo/NOTICE",
@@ -85,18 +86,23 @@
     },
     {
       "path": "examples/native-todo/src/TodoController.cpp",
-      "bytes": 22421,
-      "sha256": "b6b334d674163a29e985632cb989cc4def6180ceaa7d72cfe80865dfc8bd06ee"
+      "bytes": 24588,
+      "sha256": "3ac764808f73f62cc047fcfff7662371669758b3709ed259a869c36d4a0975a6"
     },
     {
       "path": "examples/native-todo/src/TodoController.h",
-      "bytes": 4991,
-      "sha256": "b0a24a02f1e15cbd2df6c8c5e13c460f06209d2560d25e1872a61ba513bb9882"
+      "bytes": 5518,
+      "sha256": "34a12f79a716a80abaa58b91c9c35d1000a675dc6e0ec657fe5f081335eede1b"
     },
     {
       "path": "examples/native-todo/src/TodoModel.h",
-      "bytes": 3372,
-      "sha256": "6f69a42cd4682cbf762a0fb4c9af0a67ebbc5b2c12fea9aaac4d0c749e3a3bcf"
+      "bytes": 3512,
+      "sha256": "d2f2a59f445f5bf6929d636402f399a40aa00717768ea16cb58b7eddaf7d57b8"
+    },
+    {
+      "path": "examples/native-todo/src/TodoRows.h",
+      "bytes": 862,
+      "sha256": "2408866deb8d8c2289d4d1e7a5439d6f85f522b5aef1c573b5934c530caa9da6"
     },
     {
       "path": "examples/native-todo/src/TodoSchedule.cpp",
@@ -105,13 +111,13 @@
     },
     {
       "path": "examples/native-todo/src/TodoTexts.h",
-      "bytes": 4809,
-      "sha256": "9c576efbee9bc1fbe4c18aabfb034eac4d2a5b57097b8ca98dc0368eaeab7ac1"
+      "bytes": 5144,
+      "sha256": "6d25b02f450ab71c8c38ea2e9d1db286b8ff8b7a2f4f2d9f6437751d444f0669"
     },
     {
       "path": "examples/native-todo/src/TodoView.cpp",
-      "bytes": 26773,
-      "sha256": "d53db2280055040129908064e95b8e24025cf54ef1306c5a98ab81c35ef8c8bb"
+      "bytes": 27918,
+      "sha256": "ee5f9a457fcc4edb495a4a7ceb9c5fc09702b73cf065aa198df6e2da48030df7"
     },
     {
       "path": "examples/notes-js/assets/application.dti",
@@ -180,23 +186,23 @@
     },
     {
       "path": "examples/notes-js/locales/en-US.json",
-      "bytes": 2405,
-      "sha256": "7902dc3c6441727702e9ad40adb79f36b8b84c40bc77888829a8f651e84e8570"
+      "bytes": 2462,
+      "sha256": "77a689227405910b8ae1a630d414f09170c4b8c24faafbccf66f603a79d8a8aa"
     },
     {
       "path": "examples/notes-js/locales/zh-CN.json",
-      "bytes": 2408,
-      "sha256": "9b8f354536f4d43eccf88229d2b6220c4bad2fe367b5e0adc910e85409e6f70a"
+      "bytes": 2460,
+      "sha256": "be89db7f0e2f5d7caf617580fbee48c3d7ac8742988ac4c496f0884810687d39"
     },
     {
       "path": "examples/notes-js/locales/zh-HK.json",
-      "bytes": 2411,
-      "sha256": "b766b4870742f6bae112f7f68c32c04403c72f3d432fb43221c888bdaef5657b"
+      "bytes": 2460,
+      "sha256": "0c9db9ac1021988e7f9c056066278eeb091b032f4e981b539881c5db8c2e7e92"
     },
     {
       "path": "examples/notes-js/manifest.json",
       "bytes": 642,
-      "sha256": "f37af21f6004a923b1f4fb2b5e563df406f109acf0ba2df0606550ca1c7603a2"
+      "sha256": "c93574186f87e659510a9a6bb63e89a101685cebdc100009bdd79dda40d2ba56"
     },
     {
       "path": "examples/notes-js/NOTICE",
@@ -215,8 +221,8 @@
     },
     {
       "path": "examples/notes-js/src/main.js",
-      "bytes": 13844,
-      "sha256": "1c5232cc4f085333b21b73bd5ac4ca299c39e86620bba1f02406da5dd6585676"
+      "bytes": 16719,
+      "sha256": "560b3fc3bd9374bc4ab162cd0d2b0736b7e34d7e983d6e5fb1a059acfa244dbe"
     },
     {
       "path": "examples/scaffold-js/assets/application.dti",
@@ -230,8 +236,8 @@
     },
     {
       "path": "examples/scaffold-js/LICENSE",
-      "bytes": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      "bytes": 11558,
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
     },
     {
       "path": "examples/scaffold-js/locales/catalog.json",
@@ -255,8 +261,8 @@
     },
     {
       "path": "examples/scaffold-js/manifest.json",
-      "bytes": 473,
-      "sha256": "7c79ca31ff471854155fc9161da6556d2a97e4e8eee0ebf7571b63ced4385820"
+      "bytes": 474,
+      "sha256": "ad4a88512ca70893c81a66da0b708126a9070dd048bae7f64f1e954f5f66bb1c"
     },
     {
       "path": "examples/scaffold-js/NOTICE",
@@ -275,18 +281,18 @@
     },
     {
       "path": "examples/scaffold-js/src/main.js",
-      "bytes": 3119,
-      "sha256": "5525211aaecd725d163dd342e479184a8bf59b5cba959c6b3b8d99f120e53c57"
+      "bytes": 3174,
+      "sha256": "8e1f319b6706df8155d9369569914aa8277338cf1b3528cbd92077ed498b863a"
     },
     {
       "path": "examples/scaffold-js/ui/components.js",
-      "bytes": 1315,
-      "sha256": "c41e738d2d9bbbf87c4e266df39f77d9ef801fbff35f04e01885f68fbe36369c"
+      "bytes": 1409,
+      "sha256": "e0a526ea8ee4e54acf5cca2c85b309db3cc5c49cd61567670f1f7cc1e5a6860a"
     },
     {
       "path": "examples/scaffold-js/ui/framework.js",
-      "bytes": 33679,
-      "sha256": "e4d50adf45cb39641ae38abfd885216880db24a34c02bcaaac595df257e1de64"
+      "bytes": 34868,
+      "sha256": "29ea2418ff143e32da9c9793ada2fdd6fbd8806b137f76494bc9cccc78e2fccb"
     },
     {
       "path": "examples/scaffold-js/ui/navigation.js",
@@ -295,8 +301,8 @@
     },
     {
       "path": "examples/scaffold-js/ui/patterns.js",
-      "bytes": 8535,
-      "sha256": "8f2c3955cacf479b97e37c2c563c9227572bd597edfacffef8f82deda7ac65d5"
+      "bytes": 8896,
+      "sha256": "1af18fc0fdad9a401f638b4d5f2528cfd61929c14f926fa5dd41b5a04c60b769"
     },
     {
       "path": "examples/scaffold-js/ui/scaffold.js",
@@ -315,8 +321,8 @@
     },
     {
       "path": "examples/scaffold-native/LICENSE",
-      "bytes": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      "bytes": 11558,
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
     },
     {
       "path": "examples/scaffold-native/locales/catalog.json",
@@ -340,8 +346,8 @@
     },
     {
       "path": "examples/scaffold-native/manifest.json",
-      "bytes": 448,
-      "sha256": "7cb9d038c2a58d2bbe57bf440456854a77c4496b9baebfbfc424c4001eea7324"
+      "bytes": 449,
+      "sha256": "f182c0a77b8a27433546eba95baf028002ba832667412c09baddb8bcd6134b80"
     },
     {
       "path": "examples/scaffold-native/NOTICE",
@@ -355,8 +361,8 @@
     },
     {
       "path": "examples/scaffold-native/src/main.cpp",
-      "bytes": 6409,
-      "sha256": "87c0bd29327811c32b68db7cc72f732630917f571487caa5b50c765b49dab11e"
+      "bytes": 6374,
+      "sha256": "7d060b2e5cfac6d19301fa650998ef653a7931847c6f34da2f40d51698c51eca"
     },
     {
       "path": "examples/timer-js/assets/application.dti",
@@ -396,7 +402,7 @@
     {
       "path": "examples/timer-js/desktile.json",
       "bytes": 36,
-      "sha256": "4849a9f84c12249f92094665ba9b8abbf77cf4112d8896f24d16ee0b2367f041"
+      "sha256": "e089962d1e3918d1763e000734500752906b5e09e70f4dba0adbf5f565295e84"
     },
     {
       "path": "examples/timer-js/LICENSE",
@@ -425,23 +431,23 @@
     },
     {
       "path": "examples/timer-js/locales/en-US.json",
-      "bytes": 1404,
-      "sha256": "c78dfa9425f33ae36ce90809ef8076d6720e1d07d852f178e2d904c2665022ab"
+      "bytes": 1919,
+      "sha256": "da2a1eb460286e2f9c55e4dc48017947b29d108ef52a6f54918758369f69eebf"
     },
     {
       "path": "examples/timer-js/locales/zh-CN.json",
-      "bytes": 1372,
-      "sha256": "756e2528cd72b519fa681e1f727d753cbdf0b29c773b0b561c59b5eb4f9afce0"
+      "bytes": 1896,
+      "sha256": "138624e56c560dd68dc04e6a7d76cc6542672aad8ec58fd8cc978c2abc89a515"
     },
     {
       "path": "examples/timer-js/locales/zh-HK.json",
-      "bytes": 1381,
-      "sha256": "883b0dc33b102c1f770c5d1383f6a37882994de7c59efc4e5a11c3e7e092c917"
+      "bytes": 1908,
+      "sha256": "f0682d19f8dd0f9f63ad9d511c1e2e13ebbc94dcf3d94b81954dbadc314a8145"
     },
     {
       "path": "examples/timer-js/manifest.json",
-      "bytes": 611,
-      "sha256": "832c3cd8e169286bb008b24f320ef42bb3f2c46ee043bb84c9429ab15022469c"
+      "bytes": 627,
+      "sha256": "ac0491d7d5c192903e3a3cd2fd2403f2c3f755e26a126b011cc7603e0b66fd18"
     },
     {
       "path": "examples/timer-js/NOTICE",
@@ -451,22 +457,112 @@
     {
       "path": "examples/timer-js/README.md",
       "bytes": 430,
-      "sha256": "5c4d18c9f6256bc03d6dde481613c70cba06a6132611fd95afbd0b181c5a95ab"
+      "sha256": "cf0268c47e20f10708ab1fd10ae28c244c0e9a6ccac482a9ee98cf54fca572b2"
     },
     {
       "path": "examples/timer-js/src/index.html",
-      "bytes": 4736,
-      "sha256": "e7fca0b603d122979ad5a93a735be0b696cdb8853b461fedfd351d5dd0f99fe4"
+      "bytes": 5488,
+      "sha256": "5fa7e5ba33a9f0b59cedeaf65edac2b0a1d40c930fcedf62e77dd131c485f225"
     },
     {
       "path": "examples/timer-js/src/main.js",
-      "bytes": 13584,
-      "sha256": "cd9383bdb6a8baeb045739f2d85da4eca484643f50660dbd8866d850a85cb9c0"
+      "bytes": 15717,
+      "sha256": "90314a86b5cbc5fe4ca4bb05e68fd7375f42585889a8ca08f4dab0c2bce23f3e"
+    },
+    {
+      "path": "examples/toast-js/assets/application.dti",
+      "bytes": 9228,
+      "sha256": "eab0f61b98bf8505d0036d80495559284cebe07ea4e92b9d6f53545d2e875a71"
+    },
+    {
+      "path": "examples/toast-js/assets/desktopcalendar.dti",
+      "bytes": 796,
+      "sha256": "bc5a4f66075aadfd7fdc0b0af372f241535c3a21807da87a1fb1761ef2e9c477"
+    },
+    {
+      "path": "examples/toast-js/assets/refresh.dti",
+      "bytes": 588,
+      "sha256": "58575f0a7b4617f30e5ccd2772f9377cc794be6fcc5f8dfffd068223dda86d75"
+    },
+    {
+      "path": "examples/toast-js/assets/splash.dti",
+      "bytes": 9228,
+      "sha256": "eab0f61b98bf8505d0036d80495559284cebe07ea4e92b9d6f53545d2e875a71"
+    },
+    {
+      "path": "examples/toast-js/assets/tile.dti",
+      "bytes": 9228,
+      "sha256": "eab0f61b98bf8505d0036d80495559284cebe07ea4e92b9d6f53545d2e875a71"
+    },
+    {
+      "path": "examples/toast-js/desktile.json",
+      "bytes": 34,
+      "sha256": "7556688326a0b7c925a356e6fcbd868491543f0a8e4284063eb4c47523caa917"
+    },
+    {
+      "path": "examples/toast-js/LICENSE",
+      "bytes": 11558,
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+    },
+    {
+      "path": "examples/toast-js/licenses/icons-Apache-2.0.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "examples/toast-js/licenses/icons-MIT.txt",
+      "bytes": 1099,
+      "sha256": "c89dabc60b2e4e1a04b33bd7010b5a56bb4725ffe8c00d793a5ae009fbbfebd8"
+    },
+    {
+      "path": "examples/toast-js/licenses/MATERIAL-SYMBOLS.md",
+      "bytes": 330,
+      "sha256": "682a1979179921878936e20252c65c839e156951fd8089a8f9940dabecece806"
+    },
+    {
+      "path": "examples/toast-js/locales/catalog.json",
+      "bytes": 130,
+      "sha256": "14168233f2de198680b4a2503952ea041f70ca1a59e8d413af0f9603734f9b97"
+    },
+    {
+      "path": "examples/toast-js/locales/en-US.json",
+      "bytes": 820,
+      "sha256": "86e46a457655d3a28ebd339560082c1e627dc6a8d269dfaf54645e747df6e4cc"
+    },
+    {
+      "path": "examples/toast-js/locales/zh-CN.json",
+      "bytes": 900,
+      "sha256": "df78d0537bddb13a70f02ab42b22fab29dcfff06da61e05a07f77cc02a21d46d"
+    },
+    {
+      "path": "examples/toast-js/locales/zh-HK.json",
+      "bytes": 891,
+      "sha256": "c89c1ec3876f9b654a84b6483d3d800c1654f4be2f9ea30cadb50c17dd114baf"
+    },
+    {
+      "path": "examples/toast-js/manifest.json",
+      "bytes": 674,
+      "sha256": "0e796088148dfb7614304b0b828dab154d7421bdc8a0b42ff1f61b9aefb70270"
+    },
+    {
+      "path": "examples/toast-js/NOTICE",
+      "bytes": 535,
+      "sha256": "e0e71eb1d73053d6f7a9087e0b241ba453a5f525beaadca577557171e42f6137"
+    },
+    {
+      "path": "examples/toast-js/src/index.html",
+      "bytes": 1621,
+      "sha256": "aade8d41ccb465b17f0c3dc8e22fd4ec556ee151bbda33c1f77d62de5f678048"
+    },
+    {
+      "path": "examples/toast-js/src/main.js",
+      "bytes": 2048,
+      "sha256": "18186de507e01aa962482a61ada86945fbf5802aa9c3ba0b2a04115100e5a3b1"
     },
     {
       "path": "LICENSE",
-      "bytes": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      "bytes": 11558,
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
     },
     {
       "path": "NOTICE",
@@ -475,8 +571,8 @@
     },
     {
       "path": "resources/icons/catalog.json",
-      "bytes": 6775,
-      "sha256": "176c0b9779658c89b539c3f936410cf8397f60bfc7fac4e4dacfb6e869dafc67"
+      "bytes": 7158,
+      "sha256": "207a017024ef1e0515fc3b0c250ea8205324b573c490eb9350a62493aa85e93e"
     },
     {
       "path": "resources/icons/dti/About.dti",
@@ -604,6 +700,11 @@
       "sha256": "97e9467f00c7b731bd16a6db8e3f52b5b63e758aa5913cd2a8bdb4782f569baa"
     },
     {
+      "path": "resources/icons/dti/ControlCenter.dti",
+      "bytes": 9228,
+      "sha256": "e732fe691801f3b2c3342237b7ed61d04d0a929996e2fcf2292eb21aca9c898a"
+    },
+    {
       "path": "resources/icons/dti/Delete.dti",
       "bytes": 9228,
       "sha256": "8162e7ed26128833347591787e6dbedbb71be08058ff80c68f90151003ff1eff"
@@ -637,6 +738,11 @@
       "path": "resources/icons/dti/DesktopWeather.dti",
       "bytes": 9228,
       "sha256": "4a46b7d1ccb6c5b516ee53cc57757c2647591c67310f9bad39048fe6a1daa27f"
+    },
+    {
+      "path": "resources/icons/dti/Developer.dti",
+      "bytes": 9228,
+      "sha256": "f623f19388b19cc83699752ea56a225050c82bc2eb9b9811a2ac4ad9f4c067e3"
     },
     {
       "path": "resources/icons/dti/DisableApp.dti",
@@ -704,6 +810,11 @@
       "sha256": "bb6b34c1e37482078d365202f3d0ffd14806dad6cca4be948f42ecee6aa341db"
     },
     {
+      "path": "resources/icons/dti/FilesBrowse.dti",
+      "bytes": 9228,
+      "sha256": "6a3320ac02274d675e3c7a4fb93b501984be9bc7824bcc85c21433dbfcfe1deb"
+    },
+    {
       "path": "resources/icons/dti/Folder.dti",
       "bytes": 9228,
       "sha256": "4481cb862bdce87efbee92ede1441d95e2de187f1f6c6cb954f19d8b2f2417c9"
@@ -722,6 +833,11 @@
       "path": "resources/icons/dti/Ftp.dti",
       "bytes": 9228,
       "sha256": "f138db83b9af2090c89d3946dac0a3992d55da2569943f926c87cf27355776ee"
+    },
+    {
+      "path": "resources/icons/dti/HighPerformance.dti",
+      "bytes": 9228,
+      "sha256": "95aed12ceb95dc9133674e3dc73436952f70919423f8d1bb482b1c763f08f2d3"
     },
     {
       "path": "resources/icons/dti/Home.dti",
@@ -989,6 +1105,11 @@
       "sha256": "537931ca13e3fa539e434b575d9ebaa2a3669d031b29ea55ab47f9e54e4cba0a"
     },
     {
+      "path": "resources/icons/dti/RecoveryTools.dti",
+      "bytes": 9228,
+      "sha256": "65515b3b3daf54dccd0a57fb182b6bb638c6e9f68787634191652d69247dbf69"
+    },
+    {
       "path": "resources/icons/dti/Refresh.dti",
       "bytes": 9228,
       "sha256": "1a0d4bd96e36a94e53c95e545987b816272aaf32bf91f317ba4b03aec508d691"
@@ -1074,6 +1195,11 @@
       "sha256": "0d30b873883d85d447a424440ea5125f24789d87ae7f23f4c21129292b4a4d5d"
     },
     {
+      "path": "resources/icons/dti/SystemUpdate.dti",
+      "bytes": 9228,
+      "sha256": "85514813d7905e70c22d8beddf1104188312eb88e2ddb4d6d296b2eea9a2664f"
+    },
+    {
       "path": "resources/icons/dti/TaskActive.dti",
       "bytes": 9228,
       "sha256": "87e1ac70f8eaf3ccad877360bd5ebe61d1cdfb8d78cbb7f0d08b723e9dfd55fc"
@@ -1122,6 +1248,11 @@
       "path": "resources/icons/dti/UpdateApp.dti",
       "bytes": 9228,
       "sha256": "3800420746345ec1a656cbadaaba415d3079f19151866dfecbc8aa8717d4e6ba"
+    },
+    {
+      "path": "resources/icons/dti/Wallpaper.dti",
+      "bytes": 9228,
+      "sha256": "f4126c01d8448609f90295ade519604bab1c36fa91fd355cfc64722f24734e2d"
     },
     {
       "path": "resources/icons/dti/Warning.dti",
@@ -1309,6 +1440,11 @@
       "sha256": "2f95e9628ba8c33f4fc1d58b5261183b4fd29cc73f8e8ae484d9a8bd021dcf75"
     },
     {
+      "path": "resources/icons/source/developer.svg",
+      "bytes": 252,
+      "sha256": "294e4e34cee3b3722d28a14125540eea0d3d35aa28d36e0a76a53a2511d74bf4"
+    },
+    {
       "path": "resources/icons/source/disable-app.svg",
       "bytes": 511,
       "sha256": "e4f0750024d53610d30704da6c9816b99b9c5e18ba4196f8a2dfbcfb1c88302a"
@@ -1347,6 +1483,16 @@
       "path": "resources/icons/source/file-import.svg",
       "bytes": 276,
       "sha256": "52fb56ce6068f2eb961934e3f2120d87bfcccebb16792204ed09257ea9e55e89"
+    },
+    {
+      "path": "resources/icons/source/file-transfer.svg",
+      "bytes": 213,
+      "sha256": "1c4815341f26fdf91666fccc26e20320fdce3f03e1cc7866371c7dd9a86c7a87"
+    },
+    {
+      "path": "resources/icons/source/files-browse.svg",
+      "bytes": 225,
+      "sha256": "33a815118a5e5bb31a30f3682068de1ce5d38bef58a2195526401088cff6a151"
     },
     {
       "path": "resources/icons/source/folder-sharp.svg",
@@ -1404,6 +1550,11 @@
       "sha256": "dc09c45853452672aba129667e20a8d78f605613eb46fc9395b6a943f27a1594"
     },
     {
+      "path": "resources/icons/source/guide-tune-36.svg",
+      "bytes": 210,
+      "sha256": "b50a9d74dc68076cc486905619b556dd995f206dbe3cd1034d950f0121d2be5a"
+    },
+    {
       "path": "resources/icons/source/guide-tune.svg",
       "bytes": 294,
       "sha256": "ecc237e916e567e8e8968556a0936471c9e9ac9f6c8beccd6d9f35008dc12b70"
@@ -1412,6 +1563,11 @@
       "path": "resources/icons/source/guide-wallpaper.svg",
       "bytes": 359,
       "sha256": "c0e1f3d7f7a0d8fbbcdbf720f2bb23aba89cce7d10cba70144ffa2f4211b5a92"
+    },
+    {
+      "path": "resources/icons/source/high-performance.svg",
+      "bytes": 184,
+      "sha256": "2e5e6857cfbea965f77e848d33fe4a9731c740134c00154df74fdcd5ba0e7942"
     },
     {
       "path": "resources/icons/source/home-sharp.svg",
@@ -1582,6 +1738,11 @@
       "path": "resources/icons/source/material-task-retry.svg",
       "bytes": 364,
       "sha256": "f041b95e937b38a7947f226ceaaf36be0860de8f7f0230c0c59d9d92f70e6410"
+    },
+    {
+      "path": "resources/icons/source/material-wallpaper.svg",
+      "bytes": 347,
+      "sha256": "a5af27176af4ce515aaa81584a28e2c5994dd4aedef8972e00b333121bbcdbdb"
     },
     {
       "path": "resources/icons/source/material-warning.svg",
@@ -1884,6 +2045,11 @@
       "sha256": "9deea44b3c2f67380b1dde379699dfef2ddd0e743801781146c4d35eb4df3315"
     },
     {
+      "path": "resources/icons/source/system-update.svg",
+      "bytes": 415,
+      "sha256": "32714427959086a3e49fc3fc7206b00686774bbbcb2d71e6a6ee80e65b3e410f"
+    },
+    {
       "path": "resources/icons/source/thunderstorm-sharp.svg",
       "bytes": 732,
       "sha256": "2ee5acd3c01824d0d827ec6f98b7a63c6fb5e76375a0cbb2e4ef5a69f4f267db"
@@ -1955,28 +2121,38 @@
     },
     {
       "path": "sdk/contract/desktile-api.json",
-      "bytes": 15294,
-      "sha256": "d0b5f48b0cf587eaa0103fec5ba8eff3c9b36f24822b5cd374f86e6d16c7dcfc"
+      "bytes": 16357,
+      "sha256": "4e6556481a1895d0ce0230d34873d8339cc2e9d519e52210602e5afb190e0896"
     },
     {
       "path": "sdk/contract/manifest.schema.json",
-      "bytes": 10379,
-      "sha256": "575bc70aad6ac3f4d43099cabb0430c89b710c1ffe5567d5b730aa67133242a4"
+      "bytes": 12471,
+      "sha256": "65f4304b429713b5992568b3246f9ba6562182b5ec386e4f28159b0d388d0ab0"
     },
     {
       "path": "sdk/contract/permissions.json",
-      "bytes": 1427,
-      "sha256": "4d6881c571bbfa5342521766c733d32d6d1129f904e368cda350131c7251e747"
+      "bytes": 1503,
+      "sha256": "bc231c4f9db1a313b55a095a6a7840ea416e6ed621a9cdc087f64edf3a0e1617"
+    },
+    {
+      "path": "sdk/docs/control-center.md",
+      "bytes": 3390,
+      "sha256": "4ebb804128b2b28a6d980aa3447471f4322d13a9dd083aef3e2d2927ab6139e3"
     },
     {
       "path": "sdk/docs/notifications.md",
-      "bytes": 7888,
-      "sha256": "aed4d1ea3aba4166864bd292ee56f95ef9bc46123ad299c2dee2311c01c08394"
+      "bytes": 10693,
+      "sha256": "2f288723018c5a34d88e7066ba16e9d980fbc231baf38e0e9f9b60b6c08ddb8e"
     },
     {
       "path": "sdk/docs/text-input.md",
       "bytes": 1482,
       "sha256": "76921b7ef27d7e5bd074d1469f920dcbdeed3c3d42185d35b77c6386cef6c6fd"
+    },
+    {
+      "path": "sdk/docs/toast.md",
+      "bytes": 3531,
+      "sha256": "82c137b6243629e12cdd56b5741c13b5ca445d95871fd0f6d91445750ca01175"
     },
     {
       "path": "sdk/icon-appearances.md",
@@ -2050,8 +2226,8 @@
     },
     {
       "path": "sdk/include/desktile/font_preferences.hpp",
-      "bytes": 955,
-      "sha256": "0ea57dfd4a9904c5ad6d1af2d93f4a245a899742ce2f1329455e04b745b86d20"
+      "bytes": 1030,
+      "sha256": "d7b8c6e15c6235de7f18832bdc5c4843e19482d8cccd8f524ae7489321b48c4d"
     },
     {
       "path": "sdk/include/desktile/geometry.hpp",
@@ -2075,13 +2251,13 @@
     },
     {
       "path": "sdk/include/desktile/internal/system_ui.hpp",
-      "bytes": 2856,
-      "sha256": "a4cceb97ade516257a8fdf2b8d7c67460530dfc4f0457020e4ad07ec4f83ead5"
+      "bytes": 3268,
+      "sha256": "5a032dd5be5fb04f04019ba83694e77efd3c6d0475e83ba7d0a417d51c75eace"
     },
     {
       "path": "sdk/include/desktile/internal/user_file.hpp",
-      "bytes": 952,
-      "sha256": "9fc01bc59f3b8d225de01ad0a2943de43599aa832b9ba6f6300b0ef2d546505a"
+      "bytes": 1264,
+      "sha256": "8f16db88ee07c0ec17271eb1bc1f0b8386edef21fc73e8f055e35c8817c09133"
     },
     {
       "path": "sdk/include/desktile/json.hpp",
@@ -2090,8 +2266,8 @@
     },
     {
       "path": "sdk/include/desktile/list.hpp",
-      "bytes": 672,
-      "sha256": "66d51a6b5425693d046127c2ea0aff3c28d088fddb5e7ae40d51adb6ac1fc2c8"
+      "bytes": 650,
+      "sha256": "85b358e400f256f7ef47310c41b6be72f897baa7eb647d2a57ecc5c199400836"
     },
     {
       "path": "sdk/include/desktile/locale.hpp",
@@ -2105,8 +2281,8 @@
     },
     {
       "path": "sdk/include/desktile/native_sample.hpp",
-      "bytes": 5258,
-      "sha256": "c66c52b7f49e70ac38a3ebf1876bc8342468efdc717c58e99635d23853624551"
+      "bytes": 5649,
+      "sha256": "01a29d887f6cee522bee2e2e61101b81271fa71ff74e86a45b4fdee79c7c6893"
     },
     {
       "path": "sdk/include/desktile/navigation.hpp",
@@ -2120,8 +2296,8 @@
     },
     {
       "path": "sdk/include/desktile/progress.hpp",
-      "bytes": 5373,
-      "sha256": "118e2bfbeac4f48931339e7c87cab5c8a83aaf2ba686660664243b0318f6575d"
+      "bytes": 6086,
+      "sha256": "1174d88276b68ea04baf0c57b492e4f70ff45f02610e8018e9c4114f520893e1"
     },
     {
       "path": "sdk/include/desktile/record_store.hpp",
@@ -2145,13 +2321,13 @@
     },
     {
       "path": "sdk/include/desktile/sdk.h",
-      "bytes": 23401,
-      "sha256": "d3b8ce5a1867fdb8cb34ce6bf77ec9f49eda4fc4ed00e13387ef2da1580ddc85"
+      "bytes": 24428,
+      "sha256": "008237d84fe38d3c34a2c442aa76c2a130dd1932b92f664f7c57865d78731f8e"
     },
     {
       "path": "sdk/include/desktile/sdk.hpp",
-      "bytes": 13816,
-      "sha256": "48904418cc6f0c7e90520cdd880f44be4d84fba4da30a1f61b2c5efc18e07bd6"
+      "bytes": 13871,
+      "sha256": "3994a9aa338b2c454d2bbe37d8d60bc88cb760092af4c678b021035bbb866336"
     },
     {
       "path": "sdk/include/desktile/settings_path.hpp",
@@ -2185,8 +2361,8 @@
     },
     {
       "path": "sdk/include/desktile/text_limits.hpp",
-      "bytes": 286,
-      "sha256": "93d93ed9ed2cc40fd360a3945c3088a0fbb4bf05f7d9439682c4d4692f62780e"
+      "bytes": 288,
+      "sha256": "97b5c6247485f7fd4c1fbb16c4499dfaa413e221c4220de04d02c34b334f296a"
     },
     {
       "path": "sdk/include/desktile/tile_icon.hpp",
@@ -2204,9 +2380,14 @@
       "sha256": "8caf411c9db6de1a8023b58e007a378e2b56a0c4b217365ca02eb58cec0eb87c"
     },
     {
+      "path": "sdk/include/desktile/toast.hpp",
+      "bytes": 1303,
+      "sha256": "1c9fbba440cb3eadf2ea8e4710567062100d9f14cb0ca88cfa5c05fef441210c"
+    },
+    {
       "path": "sdk/include/desktile/ui_metrics.h",
-      "bytes": 3773,
-      "sha256": "857689a1c2dc55593a3bee8e59cea095bce907c0fa4ecd79034e71525aedc6c4"
+      "bytes": 3795,
+      "sha256": "0e3e736183a054bbc68a405508b8210eee51b3ccbb4f21baf73c4e61c912d94b"
     },
     {
       "path": "sdk/include/desktile/wave_progress.hpp",
@@ -2220,23 +2401,23 @@
     },
     {
       "path": "sdk/javascript/components.d.ts",
-      "bytes": 6175,
-      "sha256": "2f0f0e0300ec6d350bf8ade81218afdf6e9ea2bd6589e97280e55b9c123c02ca"
+      "bytes": 6369,
+      "sha256": "6c9d32134d484ee72d255457377908e54dc6abad81bc89f89b33dbc8e8626ce5"
     },
     {
       "path": "sdk/javascript/components.js",
-      "bytes": 1315,
-      "sha256": "c41e738d2d9bbbf87c4e266df39f77d9ef801fbff35f04e01885f68fbe36369c"
+      "bytes": 1409,
+      "sha256": "e0a526ea8ee4e54acf5cca2c85b309db3cc5c49cd61567670f1f7cc1e5a6860a"
     },
     {
       "path": "sdk/javascript/desktile.d.ts",
-      "bytes": 9418,
-      "sha256": "f0e338ac0c440507ffa5e3ea918812765606feed0fd5bf5519ecbfc66a1aa29b"
+      "bytes": 10378,
+      "sha256": "0e4429be5c3d1ae32d25da50842bf59bc31884a05ad4a6ed2dea7b23906eb33a"
     },
     {
       "path": "sdk/javascript/framework.js",
-      "bytes": 33679,
-      "sha256": "e4d50adf45cb39641ae38abfd885216880db24a34c02bcaaac595df257e1de64"
+      "bytes": 34868,
+      "sha256": "29ea2418ff143e32da9c9793ada2fdd6fbd8806b137f76494bc9cccc78e2fccb"
     },
     {
       "path": "sdk/javascript/navigation.js",
@@ -2245,8 +2426,8 @@
     },
     {
       "path": "sdk/javascript/patterns.js",
-      "bytes": 8535,
-      "sha256": "8f2c3955cacf479b97e37c2c563c9227572bd597edfacffef8f82deda7ac65d5"
+      "bytes": 8896,
+      "sha256": "1af18fc0fdad9a401f638b4d5f2528cfd61929c14f926fa5dd41b5a04c60b769"
     },
     {
       "path": "sdk/javascript/platform.d.ts",
@@ -2260,8 +2441,8 @@
     },
     {
       "path": "tools/build_dtapp.py",
-      "bytes": 13931,
-      "sha256": "8d3e82ac796c74725303ac869df502209df4f4d230e76aa1e6c8b242c9c43bc9"
+      "bytes": 15911,
+      "sha256": "79c1bbc194058dd717bf3e44a322daba71e426e7bc439d4b4976dd610123a175"
     },
     {
       "path": "tools/build_dti.py",
@@ -2302,6 +2483,11 @@
       "path": "tools/tile_icon_resources.py",
       "bytes": 2537,
       "sha256": "88a4e4e0f7dc5f5dd69daa6a3c1c7b4068d757d623d61a787dc28c700dce610f"
+    },
+    {
+      "path": "tools/verify_sdk_delivery.py",
+      "bytes": 12064,
+      "sha256": "24179456753bae891d366a1be48b719c940debb35d71fed04925ded20d749ac3"
     }
   ]
 }

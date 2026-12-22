@@ -4,13 +4,20 @@
 #include <cstdint>
 #include <memory>
 namespace desktile::sdk::internal {
+struct FileListOrder {
+    enum Key:uint8_t { Name, Size, Modified };
+    Key key=Name;
+    uint8_t descending=0;
+    static bool valid(const FileListOrder &v){return v.key<=Modified&&v.descending<=1;}
+};
 enum class UserFileCommand:uint8_t {Read,CreateFile,CreateDirectory,Replace,Delete,Rename,DeleteDirectory};
 struct UserFileResult {
  dt_result result=DT_ERR_STORAGE;
  uint32_t bytes=0;
  int64_t modifiedSeconds=0;
  uint8_t digest[32]{};
- char text[text_limits::fileReadBytes+1]{};
+ std::unique_ptr<char[]> text;
+ bool resize(size_t n){text.reset(new(std::nothrow) char[n+1]);if(!text)result=DT_ERR_OUT_OF_MEMORY;return bool(text);}
 };
 struct PackageIconResult {
  dt_result result=DT_ERR_STORAGE;

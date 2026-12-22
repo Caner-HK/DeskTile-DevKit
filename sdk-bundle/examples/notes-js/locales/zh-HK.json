@@ -1,4 +1,6 @@
 {
+  "previousPage": "上一頁",
+  "nextPage": "下一頁",
   "import": "匯入文字檔案",
   "export": "匯出為檔案",
   "readReason": "匯入你選擇的文字檔案",
@@ -9,7 +11,7 @@
   "readFailure": "原有便箋仍然保留，請重新選擇檔案。",
   "writeFailure": "便箋仍然保留，請選擇其他檔案名稱或重試。",
   "invalid": "檔案內容不適用",
-  "invalidBody": "請選擇不超過 512 位元組的 UTF-8 文字檔案。",
+  "invalidBody": "請選擇不超過 8 KB的 UTF-8 文字檔案。",
   "complete": "匯出完成",
   "upgrade": "此功能需要更新系統。",
   "hint": "使用首頁頂部的匯入按鈕加入文字檔案；編輯便箋時，頂部匯出按鈕可將目前內容儲存為文字檔案。",

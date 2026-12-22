@@ -4,9 +4,12 @@
 
 Generated from the device `UiIcons::Id` and original assets. [Download all DTI files and licenses](/icon-catalog/icons.zip). Source SVGs are in the SDK `resources/icons/source`; IDs are in `resources/icons/catalog.json`.
 
+<!-- page-outline -->
+[[toc]]
+
 ## Using an icon
 
-Copy DTI files into package assets and load them with [Image](image.md). SDK 1.0 `dt-icon` accepts IDs 0–120; JavaScript Scaffold, list and menu builders accept 0–103. Use packaged DTI resources for other icons. Preserve square bounds and choose a symbol matching the action.
+Copy DTI files into package assets and load them with [Image](image.md). SDK 1.1 `dt-icon` accepts IDs 0–120; JavaScript Scaffold, list and menu builders accept 0–103. Use packaged DTI resources for other icons. Preserve square bounds and choose a symbol matching the action.
 
 ```html
 <dt-icon icon="28" width="40" height="40"/>
@@ -153,3 +156,10 @@ Import your own SVG, PNG or other page graphics with the [Import icon tab](../to
 | ![TileDensity](/icon-catalog/TileDensity.png) | TileDensity | 129 | [DTI](/icon-catalog/TileDensity.dti) |
 | ![Notifications](/icon-catalog/Notifications.png) | Notifications | 130 | [DTI](/icon-catalog/Notifications.dti) |
 | ![Background](/icon-catalog/Background.png) | Background | 131 | [DTI](/icon-catalog/Background.dti) |
+| ![RecoveryTools](/icon-catalog/RecoveryTools.png) | RecoveryTools | 132 | [DTI](/icon-catalog/RecoveryTools.dti) |
+| ![SystemUpdate](/icon-catalog/SystemUpdate.png) | SystemUpdate | 133 | [DTI](/icon-catalog/SystemUpdate.dti) |
+| ![Developer](/icon-catalog/Developer.png) | Developer | 134 | [DTI](/icon-catalog/Developer.dti) |
+| ![FilesBrowse](/icon-catalog/FilesBrowse.png) | FilesBrowse | 135 | [DTI](/icon-catalog/FilesBrowse.dti) |
+| ![HighPerformance](/icon-catalog/HighPerformance.png) | HighPerformance | 136 | [DTI](/icon-catalog/HighPerformance.dti) |
+| ![Wallpaper](/icon-catalog/Wallpaper.png) | Wallpaper | 137 | [DTI](/icon-catalog/Wallpaper.dti) |
+| ![ControlCenter](/icon-catalog/ControlCenter.png) | ControlCenter | 138 | [DTI](/icon-catalog/ControlCenter.dti) |

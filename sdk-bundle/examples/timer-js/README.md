@@ -1,6 +1,6 @@
 # timer-js
 
-DeskTile SDK 1.0 / javascript
+DeskTile SDK 1.1 / javascript
 
 ```sh
 desktile build .

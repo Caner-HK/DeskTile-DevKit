@@ -2,6 +2,10 @@
 
 [Documentation home](/en/) / [API reference](/en/api/)
 
+The Native ELF file limit is 768 KiB. Allow extra runtime memory for data, the stack and UI.
+
+[Toast](../services/toast.md) — SDK 1.1
+
 The host function table uses the application context to isolate components, requests, storage and resources. Check `abi_version` and optional capabilities. `dt_bytes` borrows memory for the call; copy data needed after a callback. If a read buffer is too small, allocate the returned size and retry.
 
 ## Host function table
@@ -266,5 +270,6 @@ The wrappers use the same C ABI. [Download sdk.h](/api-source/include/sdk.h) for
 | `tile_icon.hpp` | [View declaration](/api-source/include/tile_icon.hpp) |
 | `tile_time_model.hpp` | [View declaration](/api-source/include/tile_time_model.hpp) |
 | `tile_time_picker.hpp` | [View declaration](/api-source/include/tile_time_picker.hpp) |
+| `toast.hpp` | [View declaration](/api-source/include/toast.hpp) |
 | `wave_progress.hpp` | [View declaration](/api-source/include/wave_progress.hpp) |
 | `wrap.hpp` | [View declaration](/api-source/include/wrap.hpp) |

@@ -7,8 +7,8 @@ const adjacentPages = new Map([...pageNavigation(),...pageNavigation(englishNavi
 const base = process.env.DESKTILE_DOCS_BASE || '/';
 export default defineUserConfig({
  base,
- lang:'zh-CN',title:'DeskTile DevKit',description:'使用 SDK 1.0 创建、构建与安装 DeskTile 应用',
- locales:{'/':{lang:'zh-CN',title:'DeskTile DevKit',description:'使用 SDK 1.0 创建、构建与安装 DeskTile 应用'},'/en/':{lang:'en-US',title:'DeskTile DevKit',description:'Create, build and install DeskTile applications with SDK 1.0'}},
+ lang:'zh-CN',title:'DeskTile DevKit',description:'使用 SDK 1.1 创建、构建与安装 DeskTile 应用',
+ locales:{'/':{lang:'zh-CN',title:'DeskTile DevKit',description:'使用 SDK 1.1 创建、构建与安装 DeskTile 应用'},'/en/':{lang:'en-US',title:'DeskTile DevKit',description:'Create, build and install DeskTile applications with SDK 1.1'}},
  bundler:viteBundler(),
  head:[['link',{rel:'icon',type:'image/png',href:base+'favicon.png'}]],
  plugins:[searchPlugin({maxSuggestions:10,locales:{'/':{placeholder:'搜索文档'},'/en/':{placeholder:'Search documentation'}}}), {

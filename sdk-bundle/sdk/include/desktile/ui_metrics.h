@@ -37,7 +37,7 @@ struct EmptyStateLayout {
             {viewport.x+24,top+152,std::max(0,viewport.w-48),28}};
     }
 };
-inline constexpr Rect buttonIconBounds(Rect r,int textWidth,bool trailing=false){return {r.x+(r.w-textWidth-buttonIconSize-buttonIconGap)/2+(trailing?textWidth+buttonIconGap:0),r.y+(r.h-buttonIconSize)/2,buttonIconSize,buttonIconSize};}
+inline constexpr Rect buttonIconBounds(Rect r,int textWidth,bool trailing=false){const int gap=textWidth>0?buttonIconGap:0;return {r.x+(r.w-textWidth-buttonIconSize-gap)/2+(trailing?textWidth+gap:0),r.y+(r.h-buttonIconSize)/2,buttonIconSize,buttonIconSize};}
 inline constexpr Rect buttonLabelBounds(Rect r,int textWidth,bool trailing=false){const auto i=buttonIconBounds(r,textWidth,trailing);return {trailing?i.x-textWidth-buttonIconGap:i.x+i.w+buttonIconGap,r.y,textWidth,r.h};}
 inline constexpr int appBarHeight=72,navigationWidth=96,actionSize=appBarHeight;
 inline constexpr Rect stepperCancel{456,412,152,52},stepperConfirm{624,412,152,52};

@@ -160,3 +160,100 @@ test('theme and layout overlays update the running application without moving it
   const out=path.join(kit,'build/interactive-evidence');fs.mkdirSync(out,{recursive:true});for(const n of ['light','dark','bounds'])fs.copyFileSync(path.join(root,n+'.rgb565'),path.join(out,'timer-'+n+'.rgb565'));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('SDK 1.1 Toast follows an application through a router transition', {skip:!available}, ()=>{
+ const root=sandbox('toast-js');
+ try {
+  const entry=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8')).entry;
+  fs.writeFileSync(path.join(root,entry.script),`
+    let pending, router;
+    function show(name) {
+      DeskTile.setText(DeskTile.byId("bar-title"),0,name);
+      DeskTile.present(DeskTile.byId("page"));
+    }
+    function enter(){
+      router=DeskTile.createRouter({
+        one:{document:${JSON.stringify(entry.document)},onEnter(){show("One");}},
+        two:{document:${JSON.stringify(entry.document)},onEnter(){show("Two");},
+          onRequestComplete(ctx,id){if(id===pending)throw Error("Wrong page");}}
+      },{initial:"one"});
+    }
+    function onEvent(kind,target){
+      if(kind!==0)return;
+      if(target===DeskTile.byId("plain")){
+        const old=DeskTile.showToast("First",{icon:"open"});
+        pending=DeskTile.showToast("Removed",{label:"Undo"});
+        if(old<=0||pending<=0||pending===old)throw Error("Toast replacement failed");
+      }
+      else if(target===DeskTile.byId("leading"))router.navigate("two");
+    }
+    function onRequestComplete(id,status,payload){
+      if(id===pending&&status===0&&DeskTile.platformResult(payload).action){
+        pending=0;
+        show("Undone");
+      }
+    }
+    function update(){}
+  `);
+  const tap=(x,y)=>({action:'tap',x,y,ms:400});
+  run(root,[snapshot(root,'base'),tap(140,200),snapshot(root,'one'),tap(140,264),snapshot(root,'two'),
+    tap(740,450),snapshot(root,'acted')]);
+  const data=id=>fs.readFileSync(path.join(root,id+'.rgb565'));
+  const bar=id=>data(id).subarray(32*1600,104*1600);
+  const bottom=id=>data(id).subarray(424*1600);
+  assert.ok(!bar('one').equals(bar('two')),'new route visible');
+  assert.ok(!bottom('base').equals(bottom('one'))&&bottom('one').equals(bottom('two')),'Toast survives');
+  assert.ok(!bar('acted').equals(bar('two'))&&bottom('base').equals(bottom('acted')),'application received the action');
+ } finally {fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('SDK 1.1 Toast resumes plain feedback after the menu, but retires actions', {skip:!available}, async()=>{
+ const root=sandbox('toast-js');
+ try {
+  const tap=y=>({action:'tap',x:160,y,ms:420});
+  const menu=ms=>({action:'tool',id:205,ms});
+  const shot=name=>snapshot(root,name);
+  run(root,[shot('base'),tap(200),shot('plain'),{action:'wait',ms:930},
+   menu(3450),shot('covered'),menu(800),shot('resumed'),{action:'wait',ms:1900},shot('done'),
+   tap(328),shot('action'),menu(550),menu(850),shot('dismissed')],'zh-CN');
+  const bottom=id=>fs.readFileSync(path.join(root,id+'.rgb565')).subarray(424*1600);
+  const same=(a,b)=>bottom(a).equals(bottom(b));
+  assert.ok(!same('plain','base')&&!same('plain','covered'));
+  assert.ok(same('plain','resumed'),'restored identical message');
+  assert.ok(same('base','done'),'remaining time only');
+  assert.ok(!same('action','base')&&same('dismissed','base'),'action dismissed');
+ } finally {fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('SDK 1.1 Toast example accepts actions, replaces messages and paints package icons', {skip:!available}, async()=>{
+ const root=sandbox('toast-js');
+ try {
+  const built=await core.build(root);
+  assert.equal(built.sdk,'1.1');
+  const tap=(x,y)=>({action:'tap',x,y,ms:345});
+  run(root,[snapshot(root,'initial'),tap(160,200),snapshot(root,'text'),tap(160,264),snapshot(root,'leading'),
+   tap(160,328),snapshot(root,'label'),tap(740,452),snapshot(root,'accepted'),
+   tap(160,392),snapshot(root,'symbol'),tap(740,452),
+   {action:'wheel',x:230,y:310,delta:-500,ms:320},snapshot(root,'end'),
+   tap(160,255),snapshot(root,'both'),tap(160,316),snapshot(root,'custom'),
+   tap(160,380),snapshot(root,'wrap'),tap(160,446),snapshot(root,'overflow'),
+   {action:'wait',ms:5300},snapshot(root,'expired')],'zh-CN');
+  const frame=id=>fs.readFileSync(path.join(root,id+'.rgb565'));
+  const band=(id,y,h)=>frame(id).subarray(y*1600,(y+h)*1600);
+  for(const id of ['text','leading','label','symbol','both','custom','wrap','overflow']){
+   const base=['text','leading','label','symbol'].includes(id)?'initial':'end';
+   assert.notDeepEqual(band(id,424,56),band(base,424,56),id);
+   assert.deepEqual(band(id,32,72),band('initial',32,72),id);
+  }
+  assert.deepEqual(band('accepted',424,56),band('initial',424,56));
+  // Only compare the overlay footprint. The scrollbar fades independently.
+  const expired=frame('expired'), end=frame('end');
+  for(let y=396;y<480;++y){
+   const at=2*(800*y+320);
+   assert.deepEqual(expired.subarray(at,at+912),end.subarray(at,at+912));
+  }
+  assert.notDeepEqual(band('accepted',104,64),band('expired',104,64));
+  assert.notDeepEqual(band('wrap',396,28),band('end',396,28));
+  assert.notDeepEqual(band('custom',424,56),band('both',424,56));
+ } finally { fs.rmSync(root,{recursive:true,force:true}); }
+});

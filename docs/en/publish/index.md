@@ -7,7 +7,7 @@
 
 ## Manifest
 
-Choose a stable reverse-domain package ID. Set the author, localized names, version and increasing `version_code`. Declare only required permissions, entries, icons and SDK target 1.0. Include all declared resources with matching filename case. Notification icons may use system or custom colors.
+Choose a stable reverse-domain package ID. Set the author, localized names, version and increasing `version_code`. Declare only required permissions, entries, icons and SDK target 1.1. Include all declared resources with matching filename case. Notification icons may use system or custom colors.
 
 ## Build and sign
 

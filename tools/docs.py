@@ -14,6 +14,10 @@ DOCS=ROOT/'docs'
 PUBLIC=DOCS/'.vuepress/public'
 
 def write(name,body):
+    if name in ('api/index.md','api/native.md','api/javascript.md'):
+        body=body.replace('\n\n','\n\n[Toast 提示](../services/toast.md)（SDK 1.1）\n\n',1)
+    if name=='api/javascript.md': body=body.replace('\n\n','\n\n启动时根据可用 PSRAM 选择 QuickJS 堆上限，依次为 512、640、768、1024、1280 或 1536 KiB。建议按 512 KiB 规划基本功能。预览器显示的是模拟环境的预算。\n\n',1)
+    if name=='api/native.md': body=body.replace('\n\n','\n\nNative 应用的 ELF 文件上限为 768 KiB。运行时还需要为数据、栈和界面留出空间。\n\n',1)
     p=DOCS/name;p.parent.mkdir(parents=True,exist_ok=True)
     p.write_text(body.replace(chr(183),' / '),encoding='utf-8')
 
@@ -83,11 +87,11 @@ def icon_catalog():
     with zipfile.ZipFile(destination/'icons.zip','w',zipfile.ZIP_DEFLATED) as archive:
         for p in sorted(destination.iterdir()):
             if p.suffix=='.dti' or p.name in ('LICENSE','LICENSE-MATERIAL-SYMBOLS','MATERIAL-SYMBOLS.md'):archive.write(p,p.name)
-    write('components/icon-catalog.md','# 图标目录\n\n目录从设备的 `UiIcons::Id` 和原始图标资源生成，共 '+str(len(names))+' 个图标。每个预览保持正方形比例。\n\n## 使用方式\n\n[下载全部 DTI 资源与许可](/icon-catalog/icons.zip)。将需要的文件放入应用的 `assets` 目录，通过 [Image 组件](image.md)加载；所有目录条目均可采用这个方式随应用打包。原始 SVG 随 SDK 安装在 `resources/icons/source`，编号清单位于 `resources/icons/catalog.json`。\n\n当前 SDK 1.0 的 `dt-icon` 渲染入口接受 0–120；JavaScript 的 Scaffold、列表和菜单构建器接受 0–103。编号 121 及以后的图形使用包内 DTI 资源。这里同时列出完整设备资源，方便按名称查找。\n\n```html\n<dt-icon icon="28" width="40" height="40"/>\n<dt-image resource="assets/Notifications.dti" width="40" height="40"/>\n```\n\n## 全部图标\n\n'+markdown_table(['预览','名称','设备编号','资源'],rows))
+    write('components/icon-catalog.md','# 图标目录\n\n目录从设备的 `UiIcons::Id` 和原始图标资源生成，共 '+str(len(names))+' 个图标。每个预览保持正方形比例。\n\n## 使用方式\n\n[下载全部 DTI 资源与许可](/icon-catalog/icons.zip)。将需要的文件放入应用的 `assets` 目录，通过 [Image 组件](image.md)加载；所有目录条目均可采用这个方式随应用打包。原始 SVG 随 SDK 安装在 `resources/icons/source`，编号清单位于 `resources/icons/catalog.json`。\n\n当前 SDK 1.1 的 `dt-icon` 渲染入口接受 0–120；JavaScript 的 Scaffold、列表和菜单构建器接受 0–103。编号 121 及以后的图形使用包内 DTI 资源。这里同时列出完整设备资源，方便按名称查找。\n\n```html\n<dt-icon icon="28" width="40" height="40"/>\n<dt-image resource="assets/Notifications.dti" width="40" height="40"/>\n```\n\n## 全部图标\n\n'+markdown_table(['预览','名称','设备编号','资源'],rows))
 
 def main():
     icon_catalog()
-    write('api/index.md','# SDK 1.0 接口参考\n\n这里列出随 DevKit 附带的接口签名。首次使用某项服务时，先阅读[系统服务](../services/)中的调用流程，再查阅参数和返回类型。\n\n| 参考 | 内容 |\n| --- | --- |\n| [JavaScript 全局接口](javascript.md) | 组件操作、资源、请求与应用回调 |\n| [平台服务类型](platform.md) | 文件、后台任务、共享数据、蓝牙与语言 |\n| [组件构建器](builders.md) | 列表、弹窗与常用界面组合 |\n| [Native C/C++](native.md) | 宿主函数表与 C++ 包装器 |\n| [数据与组件契约](contract.md) | 属性类型、事件、能力和运行限制 |\n\nJavaScript 与 Native 共用系统的权限、应用身份和资源所有权规则。\n')
+    write('api/index.md','# SDK 1.1 接口参考\n\n这里列出随 DevKit 附带的接口签名。首次使用某项服务时，先阅读[系统服务](../services/)中的调用流程，再查阅参数和返回类型。\n\n| 参考 | 内容 |\n| --- | --- |\n| [JavaScript 全局接口](javascript.md) | 组件操作、资源、请求与应用回调 |\n| [平台服务类型](platform.md) | 文件、后台任务、共享数据、蓝牙与语言 |\n| [组件构建器](builders.md) | 列表、弹窗与常用界面组合 |\n| [Native C/C++](native.md) | 宿主函数表与 C++ 包装器 |\n| [数据与组件契约](contract.md) | 属性类型、事件、能力和运行限制 |\n\nJavaScript 与 Native 共用系统的权限、应用身份和资源所有权规则。\n')
     js=(REPO/'sdk/javascript/desktile.d.ts').read_text(encoding='utf-8')
     body='# JavaScript API\n\n`DeskTile` 是设备运行时提供的全局对象。类型声明随项目复制到 `.desktile/types`，编辑器据此提供签名与类型检查。\n\n请求成功返回正数 ID，立即失败返回具体负数错误；同步操作和已满足的权限请求按各自签名处理。所有句柄和请求归调用应用所有。\n\n[下载完整类型声明](/api-source/desktile.d.ts)。\n'
     parts=re.split(r'(?=^(?:interface |declare (?:const|function)|type ))',js,flags=re.M)
@@ -138,7 +142,7 @@ def main():
     body+='\n## 结构、事件和枚举\n\n[完整 sdk.h](/api-source/include/sdk.h) 提供事件布局、返回码和宿主 ABI；[契约](contract.md) 提供组件与服务数据约束。\n'
     write('api/native.md',body)
     contract=json.loads((REPO/'sdk/contract/desktile-api.json').read_text(encoding='utf-8'))
-    body='# 数据与组件契约\n\nSDK ABI 为 1.0。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄属于创建它的应用。调用可选功能前检查目标设备返回的能力集合。\n\n## 组件属性\n\n属性编号对应以下表格的顺序，从 0 开始。HTML 使用属性名，脚本和 Native 接口使用对应枚举。\n\n'
+    body='# 数据与组件契约\n\nSDK ABI 为 1.1。字符串使用 UTF-8，颜色使用 `0xRRGGBB`，组件句柄属于创建它的应用。调用可选功能前检查目标设备返回的能力集合。\n\n## 组件属性\n\n属性编号对应以下表格的顺序，从 0 开始。HTML 使用属性名，脚本和 Native 接口使用对应枚举。\n\n'
     body+=markdown_table(['编号','属性','类型','枚举值'],[(i,'`'+p['id']+'`',p['value'],'，'.join(f'{k}={v}' for k,v in p.get('values',{}).items())) for i,p in enumerate(contract['properties'])])
     body+='\n## 事件\n\n事件发送给所属应用。处理时先核对目标句柄，并根据事件类型读取载荷。\n\n'+markdown_table(['编号','事件'],[(i,str(e)) for i,e in enumerate(contract['events'])])
     body+='\n## 运行限制\n\n这些数值帮助应用在构建和运行前控制数据量。回调预算用于约束脚本执行时间，长任务使用系统异步服务。\n\n'+markdown_table(['项目','上限'],contract['limits'].items())
@@ -149,7 +153,7 @@ def main():
     for declaration in (REPO/'sdk/javascript').glob('*.d.ts'):
         shutil.copyfile(declaration,PUBLIC/'api-source'/declaration.name)
     shutil.copytree(REPO/'sdk/include/desktile',PUBLIC/'api-source/include',dirs_exist_ok=True)
-    for name in ('desktile-api.json','permissions.json'):shutil.copyfile(REPO/'sdk/contract'/name,PUBLIC/'api-source'/name)
+    for name in ('desktile-api.json','permissions.json','manifest.schema.json'):shutil.copyfile(REPO/'sdk/contract'/name,PUBLIC/'api-source'/name)
     examples=component_examples()
     picture=Image.open(REPO/'assets/user-presets/Color Grid.png').convert('RGB')
     resource=struct.pack('<4sHHB3x',b'DTI1',*picture.size,0)+b''.join(struct.pack('<H',((r>>3)<<11)|((g>>2)<<5)|(b>>3)) for r,g,b in picture.getdata())
@@ -157,7 +161,8 @@ def main():
         title,group,intro,usage,properties,events=COMPONENTS[name]
         usage=DETAILS.get(name,usage)
         build=ROOT/'build/docs-markup'/name;build.mkdir(parents=True,exist_ok=True)
-        manifest={'id':'com.example.catalog.'+name.replace('-',''),'name':title,'version':'1.0.0','version_code':1,'runtime':'javascript','sdk':{'target':'1.0'},'entry':{'document':'page.html','script':'main.js'}}
+        sdk_version='1.1' if name=='link' else '1.0'
+        manifest={'id':'com.example.catalog.'+name.replace('-',''),'name':title,'version':'1.0.0','version_code':1,'runtime':'javascript','sdk':{'minimum':sdk_version,'target':sdk_version},'entry':{'document':'page.html','script':'main.js'}}
         (build/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False),encoding='utf-8')
         (build/'page.html').write_text(page(name,title,snippet),encoding='utf-8')
         (build/'main.js').write_text(script(name),encoding='utf-8')
@@ -198,7 +203,7 @@ def main():
             body+=f'\n### 动态效果\n\n![{title}动画](/previews/{name}/animation.gif)\n\n动画来自实际组件渲染帧。HTML 的 `progress-style="{number}"` 对应 JavaScript 构建器 `ui.progress({{id: "loading", style: "{variant}"}})`。Native 使用 `DT_COMPONENT_PROGRESS`，并将 `DT_PROPERTY_PROGRESS_STYLE` 设为 {number}。\n\n开始任务前显示组件；任务通过异步接口执行，宿主负责推进加载动画。收到完成或失败结果后，将 `visible` 设为 `false` 或销毁组件，再显示内容或错误提示。组件只表示等待，应用负责实际任务生命周期。\n'
         if name=='menu':body+='\n### 与系统 App Menu 的区别\n\n页面内菜单由应用创建、打开和关闭。系统 App Menu 则通过 `DeskTile.registerMenu([{action: 1, label: "设置", icon: 3}])` 注册，收到 `app-menu` 事件后按 action 切换页面。它跟随系统应用菜单入口，详见[Scaffold 与导航](scaffold.md)。\n'
         if name=='icon':body+='\n## 图标目录与自有图标\n\n[完整图标目录](icon-catalog.md)列出名称、编号、预览和可打包的 DTI 文件。自己的图形使用 [Image 组件](image.md)加载包内资源；[资源制作](../tools/assets.md)说明如何将原始图片转换为 DTI。\n\n```html\n<dt-image resource="assets/my-symbol.dti" width="40" height="40"/>\n```\n\n系统着色 DTI 保留透明度并使用当前主色；自定义颜色 DTI 保留图片颜色。图形显示区域保持原素材宽高比。`dt-icon` 的编号用于系统内置图标，包内图形由 `dt-image` 的资源路径指定。\n'
-        if name in ('list','list-compact','list-row','scroll-view','list-note'):
+        if name in ('list','list-compact','list-row','scroll-view','link','list-note'):
             body+='\n## 末项分隔线\n\n短列表完整位于视口内、底部还有留白时，显示最后一行的分隔线。列表超出视口需要滚动时，屏幕边缘由内容裁切决定；末项位于屏幕外时，视口底部保持原有裁切。列表后面紧跟说明或其他内容时，末项分隔线保持显示。使用 `has-following-content` 可明确标记由其他容器绘制的后续内容。宽松和紧密列表共用此规则。\n'
         body+='\n## 常用属性\n\n'
         body+=markdown_table(['属性','用途'],[('`'+p+'`',PROPERTIES[p]) for p in properties])
@@ -235,7 +240,7 @@ def main():
             info=COMPONENTS[name]
             rows.append((f'[{info[0]}]({name}.md)',info[2]))
         body+='\n## '+group['text']+'\n\n'+markdown_table(['组件','用途'],rows)
-    body+='\n## 组件与组合用法\n\nFAB、颜色选择和菜单属于已有基础组件的组合或变体，各自提供独立用法和示例。系统键盘、系统 App Menu 与通知通过系统服务接入，参见[平台服务](../services/)。\n\n## 原生页面与公开 SDK 的区别\n\n| 设备已有用法 | SDK 1.0 的当前入口 |\n| --- | --- |\n| 圆形及切角 FAB | Button 的 circular（8）与 floating（3）变体 |\n| 颜色选择 | Button 的 color-swatch（10）变体 |\n| 页面操作菜单 | `ui.menu`，采用原生 PopupMenu 的尺寸和主题 |\n| 系统 App Menu | `DeskTile.registerMenu` 和 `app-menu` 事件 |\n| 侧栏导航 | Scaffold 的导航条目、展开与收起接口 |\n| 侧边 Dialog | 原生系统已有专用绘制；公开 Dialog 当前提供 embedded 和 centered 两种呈现 |\n| Radio 单选 | 原生系统已有 radio 绘制；公开组件枚举尚未提供独立 Radio |\n| 文件路径面包屑 | 文件 App 的导航组合；SDK 可用 Row、Button 与 Text 组织路径 |\n| 列表分组标题 | 使用 Text 与 List 组合，标题和列表属于同一滚动内容 |\n'
+    body+='\n## 组件与组合用法\n\nFAB、颜色选择和菜单属于已有基础组件的组合或变体，各自提供独立用法和示例。系统键盘、系统 App Menu 与通知通过系统服务接入，参见[平台服务](../services/)。\n\n## 原生页面与公开 SDK 的区别\n\n| 设备已有用法 | SDK 1.1 的当前入口 |\n| --- | --- |\n| 圆形及切角 FAB | Button 的 circular（8）与 floating（3）变体 |\n| 颜色选择 | Button 的 color-swatch（10）变体 |\n| 页面操作菜单 | `ui.menu`，采用原生 PopupMenu 的尺寸和主题 |\n| 系统 App Menu | `DeskTile.registerMenu` 和 `app-menu` 事件 |\n| 侧栏导航 | Scaffold 的导航条目、展开与收起接口 |\n| 侧边 Dialog | 原生系统已有专用绘制；公开 Dialog 当前提供 embedded 和 centered 两种呈现 |\n| Radio 单选 | 原生系统已有 radio 绘制；公开组件枚举尚未提供独立 Radio |\n| 文件路径面包屑 | 文件 App 的导航组合；SDK 可用 Row、Button 与 Text 组织路径 |\n| 列表分组标题 | 使用 Text 与 List 组合，标题和列表属于同一滚动内容 |\n'
     write('components/index.md',body)
     patterns=json.loads(subprocess.check_output(['node','-e',"const u=require('./sdk/javascript/components'); console.log(JSON.stringify([{name:'列表摘要',code:u.listRow({id:'storage',label:'存储空间',summary:'12 KB'})},{name:'尾部开关',code:u.listRow({id:'notify',label:'接收提醒',toggle:{id:'enabled',checked:true}})},{name:'数字步进',code:u.numberStepper({id:'hour',value:'09',unit:'时'})}]))"],cwd=REPO,text=True,encoding='utf-8'))
     write('components/patterns.md','# 组合模式\n\n`components.js` 构建器生成系统组件标记，适用于常规设置列表、确认弹窗和数字步进。先把 SDK 模块复制到包内，再从应用逻辑中加载。创建的项目已包含这些模块。\n\n```js\nconst ui = DeskTile.require("ui/components.js");\nconst row = ui.listRow({id: "storage", label: "存储空间", summary: "12 KB"});\n```\n\n将生成的标记放入当前页面或传给 Scaffold 的 mount 方法。下面展示构建器生成的实际结构，便于理解插槽位置。\n'+''.join('\n## '+p['name']+'\n\n```html\n'+p['code']+'\n```\n' for p in patterns)+'\n## 选择与状态\n\n`listRow` 默认使用 76 px 行高，`density: "compact"` 使用 54 px。摘要默认位于右侧；需要中间摘要时显式设置 `summaryPosition: "middle"`。\n\n开关通过 `value-changed` 事件处理新值，保存成功后更新持久状态。保存失败时恢复原值，设置其 `checked` 属性；依赖项同步更新 `enabled`。\n\n## 确认与菜单\n\n`ui.confirmation` 接受标题、正文和操作列表。按操作语义指定取消或破坏性样式。`ui.menu` 生成具有可选标题的操作菜单。具体参数见[组件构建器](../api/builders.md)，完整页面组织见[Scaffold 与导航](scaffold.md)。\n')

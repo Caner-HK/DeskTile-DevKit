@@ -1,4 +1,11 @@
 {
+  "centerTitle":"從控制中心開始計時？",
+  "centerBody":"將計時器加入控制中心後，輕點動態磚即可按上次設定的時間開始倒數。",
+  "centerTry":"試一試",
+  "centerReason":"允許後，可將計時器加入控制中心，快速開始上次的倒數計時。",
+  "centerAdd":"前往「設定 → 個人化 → 控制中心」加入計時器。",
+  "centerDenied":"請在權限管理員中允許計時器使用控制中心。",
+  "centerBusy":"暫時無法要求權限，請稍後再試。",
   "title":"計時器","duration":"倒數時間","about":"關於計時器","saveFailureTitle":"儲存失敗",
   "ready":"準備就緒","running":"計時中","paused":"已暫停","expired":"時間到","saveFailed":"計時正常，儲存狀態失敗",
   "one":"1 分鐘","five":"5 分鐘","fifteen":"15 分鐘","custom":"設定時間",

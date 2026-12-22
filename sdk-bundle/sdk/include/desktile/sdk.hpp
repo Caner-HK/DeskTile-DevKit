@@ -22,6 +22,7 @@ public:
 
     explicit operator bool() const { return api_ && context_; }
     uint32_t abiVersion() const { return api_ ? api_->abi_version : 0; }
+    const dt_host_api_v1 *api() const { return api_; }
     dt_app_context context() const { return context_; }
     uint64_t monotonicMs() const { return api_ ? api_->monotonic_ms(context_) : 0; }
     int64_t wallClockSeconds() const { return api_ ? api_->wall_clock_seconds(context_) : 0; }

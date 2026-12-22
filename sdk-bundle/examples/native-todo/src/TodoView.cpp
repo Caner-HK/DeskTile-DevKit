@@ -40,7 +40,7 @@ int notesHeight(Application &a,const char *text){
         if(hasGlyph&&used+width>752){++lines;used=0;}
         used+=width;hasGlyph=true;
     }
-    return std::max(224,16+lines*desktile::ui_metrics::documentBodyLineHeight);
+    return std::max(148,16+lines*desktile::ui_metrics::documentBodyLineHeight);
 }
 int bodyHeight(Application &a,const char *text){const char *end=text+length(text);WrapState state{text,false,end};WrappedLine line{};int count=0;const auto decode=[end](const char *&at){uint32_t cp=0;json_detail::utf8(at,end,cp);return cp;};const auto advance=[&a](uint32_t cp){char glyph[5]{};if(cp<128)glyph[0]=char(cp);else if(cp<2048){glyph[0]=char(192|(cp>>6));glyph[1]=char(128|(cp&63));}else{glyph[0]=char(224|(cp>>12));glyph[1]=char(128|((cp>>6)&63));glyph[2]=char(128|(cp&63));}int32_t width=20;a.host.textWidth(glyph,20,width);return int(width);};while(nextWrappedLine(state,544,decode,advance,line))++count;return std::max(28,count*28);}
 void dialog(Application &a){
@@ -73,6 +73,11 @@ void dialog(Application &a){
 void Application::render(){
     if(supported&&!host.supports(DT_CAPABILITY_COLOR_SWATCH|DT_CAPABILITY_TASK_LIST_TILES))supported=false;
     if(keyboardRequest)return;
+    // Capture the live viewport before begin() replaces the component tree.
+    int32_t editorOffset=0;
+    if(handles.scroll&&((page==Page::EditList&&handles.iconSection)||
+                        (page==Page::EditTask&&handles.notes)))
+        host.get({handles.scroll},DT_PROPERTY_SCROLL_POSITION,editorOffset);
     auto &u=ui;u.begin();handles=Handles{};auto &h=handles;
     h.bar=u.create(DT_COMPONENT_SYSTEM_BAR,u.root);u.size(h.bar,800,72);u.set(h.bar,DT_PROPERTY_PADDING,dt_edge_insets{0,12,0,0});u.set(h.bar,DT_PROPERTY_ALIGNMENT,uint32_t(DT_ALIGNMENT_CENTER));h.back=action(u,h.bar,page==Page::Lists?u.exitIcon():11,tr(Text::Cancel),96);
     const bool listContext=page==Page::Tasks||page==Page::EditTask;
@@ -136,7 +141,9 @@ void Application::render(){
         h.scroll=u.create(DT_COMPONENT_SCROLL_VIEW,content);u.size(h.scroll,800,376);u.set(h.scroll,DT_PROPERTY_SCROLL_AXIS,uint32_t(DT_AXIS_VERTICAL));u.set(h.scroll,DT_PROPERTY_GAP,int32_t(0));
         if(page==Page::EditTask){
             const int height=notesHeight(*this,draft.notes);
-            h.editBody=u.create(DT_COMPONENT_COLUMN,h.scroll);u.size(h.editBody,800,152+height);u.set(h.editBody,DT_PROPERTY_GAP,int32_t(0));char title[256];truncate(*this,draft.title,title,sizeof(title),348,20);h.title=field(*this,h.editBody,Text::Title,title);char due[64];dueText(*this,draft,due);h.due=field(*this,h.editBody,Text::Due,due);h.notes=u.create(DT_COMPONENT_DOCUMENT_EDITOR,h.editBody);u.size(h.notes,800,height);u.text(h.notes,draft.notes);u.text(h.notes,tr(Text::OptionalNotes),DT_PROPERTY_PLACEHOLDER);u.set(h.notes,DT_PROPERTY_DOCUMENT_HEADINGS,uint8_t(0));u.set(h.notes,DT_PROPERTY_DOCUMENT_CURSOR,int32_t(0));u.set(h.notes,DT_PROPERTY_PADDING,dt_edge_insets{16,24,0,24});
+            h.editBody=u.create(DT_COMPONENT_COLUMN,h.scroll);u.size(h.editBody,800,228+height);u.set(h.editBody,DT_PROPERTY_GAP,int32_t(0));char title[256];truncate(*this,draft.title,title,sizeof(title),348,20);h.title=field(*this,h.editBody,Text::Title,title);char due[64];dueText(*this,draft,due);h.due=field(*this,h.editBody,Text::Due,due);auto reminderRow=h.reminderRow=u.create(DT_COMPONENT_LIST_ROW,h.editBody);u.size(reminderRow,800,76);u.text(reminderRow,tr(Text::Reminder));u.set(reminderRow,DT_PROPERTY_FONT_SIZE,int32_t(20));u.set(reminderRow,DT_PROPERTY_LIST_HAS_FOLLOWING_CONTENT,uint8_t(1));
+            h.reminder=u.create(DT_COMPONENT_TOGGLE,reminderRow);u.size(h.reminder,112,56);u.set(h.reminder,DT_PROPERTY_SLOT_POSITION,uint32_t(DT_SLOT_TRAILING));u.set(h.reminder,DT_PROPERTY_CHECKED,uint8_t(draft.reminder));u.set(h.reminder,DT_PROPERTY_ENABLED,uint8_t(!busy()));
+            h.notes=u.create(DT_COMPONENT_DOCUMENT_EDITOR,h.editBody);u.size(h.notes,800,height);u.text(h.notes,draft.notes);u.text(h.notes,tr(Text::OptionalNotes),DT_PROPERTY_PLACEHOLDER);u.set(h.notes,DT_PROPERTY_DOCUMENT_HEADINGS,uint8_t(0));u.set(h.notes,DT_PROPERTY_DOCUMENT_CURSOR,int32_t(0));u.set(h.notes,DT_PROPERTY_PADDING,dt_edge_insets{16,24,0,24});
         }
         else{
             h.editBody=h.scroll;char titleValue[256];truncate(*this,draft.title,titleValue,sizeof(titleValue),348,20);h.title=field(*this,h.scroll,Text::Title,titleValue);
@@ -152,6 +159,7 @@ void Application::render(){
             for(unsigned i=0;i<task_list::iconCount;++i){const auto glyph=task_list::icons[i];auto b=u.create(DT_COMPONENT_BUTTON,iconGrid);h.iconChoices[i]=b;u.size(b,80,80);u.set(b,DT_PROPERTY_BUTTON_STYLE,uint32_t(draft.icon==glyph?DT_BUTTON_PRIMARY:DT_BUTTON_SECONDARY));u.set(b,DT_PROPERTY_CHECKED,uint8_t(draft.icon==glyph));u.set(b,DT_PROPERTY_ALIGNMENT,uint32_t(DT_ALIGNMENT_CENTER));u.set(b,DT_PROPERTY_JUSTIFICATION,uint32_t(DT_JUSTIFICATION_CENTER));u.text(b,tr(Text::ListIcon),DT_PROPERTY_ACCESSIBILITY_LABEL);icon(u,b,glyph,40);}
         }
     }
+    if(editorOffset>0)u.set(h.scroll,DT_PROPERTY_SCROLL_POSITION,editorOffset);
     if(writing()){if(h.save)u.set(h.save,DT_PROPERTY_ENABLED,uint8_t(0));if(h.remove)u.set(h.remove,DT_PROPERTY_ENABLED,uint8_t(0));}
     if(modal!=Modal::None)dialog(*this);
     u.present();

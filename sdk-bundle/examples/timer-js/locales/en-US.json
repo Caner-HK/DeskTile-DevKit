@@ -1,4 +1,11 @@
 {
+  "centerTitle":"Start from Control center?",
+  "centerBody":"Add Timer to Control center, then tap its tile to start a new countdown with the same duration.",
+  "centerTry":"Try it",
+  "centerReason":"Allow Timer to appear in the list of controls so you can quickly repeat your last timer.",
+  "centerAdd":"Add Timer in Settings → Personalization → Control center.",
+  "centerDenied":"Allow Timer to use Control center in Permission manager.",
+  "centerBusy":"Couldn’t request permission. Try again later.",
   "title":"Timer","duration":"Timer duration","about":"About Timer","saveFailureTitle":"Couldn’t save",
   "ready":"Ready","running":"Running","paused":"Paused","expired":"Time's up","saveFailed":"Timer is working. Couldn’t save its state.",
   "one":"1 minute","five":"5 minutes","fifteen":"15 minutes","custom":"Set duration",

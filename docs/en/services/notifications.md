@@ -30,6 +30,13 @@ Declare `notifications` in the manifest. Foreground delivery needs notification 
 
 The icon is square, 16–128 px per side. Banners render it at 32 px; 32 × 32 resources map directly. Omission uses the system bell. Package and installer validation check paths, dimensions, encoding, length and integrity.
 
+The status bar defaults to three monochrome icons. Users can hide them or
+set a limit of one, three or five. The system groups notifications
+from the same app. It renders the silhouette of `icons.notification` at
+22 × 22 pixels without a colored tile. For a recognizable shape, supply a
+theme mask or masked RGB565 with a transparent background. The system uses
+the bell when the icon has no usable silhouette.
+
 ## Post, update and cancel
 
 After authorization:

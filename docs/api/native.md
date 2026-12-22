@@ -2,6 +2,10 @@
 
 [文档首页](/) / [API 参考](/api/)
 
+Native 应用的 ELF 文件上限为 768 KiB。运行时还需要为数据、栈和界面留出空间。
+
+[Toast 提示](../services/toast.md)（SDK 1.1）
+
 宿主函数表使用应用上下文隔离组件、请求、存储与资源。先检查 `abi_version` 与实际能力。
 
 <!-- page-outline -->
@@ -271,6 +275,7 @@ bounded UTF-8 up to 1024 bytes. */
 | `tile_icon.hpp` | [查看声明](/api-source/include/tile_icon.hpp) |
 | `tile_time_model.hpp` | [查看声明](/api-source/include/tile_time_model.hpp) |
 | `tile_time_picker.hpp` | [查看声明](/api-source/include/tile_time_picker.hpp) |
+| `toast.hpp` | [查看声明](/api-source/include/toast.hpp) |
 | `wave_progress.hpp` | [查看声明](/api-source/include/wave_progress.hpp) |
 | `wrap.hpp` | [查看声明](/api-source/include/wrap.hpp) |
 

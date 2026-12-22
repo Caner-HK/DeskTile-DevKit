@@ -2,6 +2,10 @@
 
 [Documentation home](/en/) / [API reference](/en/api/)
 
+At launch, available PSRAM determines the QuickJS heap limit (512, 640, 768, 1024, 1280 or 1536 KiB). Plan for 512 KiB for core features. The Windows preview reports its simulated budget.
+
+[Toast](../services/toast.md) — SDK 1.1
+
 `DeskTile` is the global provided by the runtime. Projects copy the declarations into `.desktile/types` for editor completion. Positive request IDs identify accepted asynchronous work; negative results are SDK errors. Check each signature for synchronous or already-satisfied results.
 
 <!-- page-outline -->
@@ -87,6 +91,7 @@ declare namespace DeskTile {
   function byId(id: string): number;
   function setText(handle: number, property: number, value: string): number;
   function setNumber(handle: number, property: number, value: number): number;
+  /** Property 64 on a root page reserves the top edge while true. */
   function setBoolean(handle: number, property: number, value: boolean): number;
   function setColor(handle: number, property: number, value: number): number;
   function setBytes(handle: number, property: number, value: ArrayBuffer): number;
@@ -103,7 +108,14 @@ declare namespace DeskTile {
     /** Event timestamp in Unix seconds, in the past or future. Defaults to posting time. */
     eventTime?: number;
   }
-  /** Returns a positive request ID or a negative SDK error. App identity comes from the host. */
+  type ToastIcon = "check"|"close"|"refresh"|"open"|"delete"|"copy"|"settings"|"save"|"info"|`${string}.dti`;
+  type ToastOptions = {leading?: ToastIcon} & (
+    {label?: string; icon?: never} |
+    {label?: never; icon: ToastIcon}
+  );
+  /** Completes with {action: boolean}. Custom DTI icons use 28 px on the left and 24 px on the right. */
+  function showToast(message: string, options?: ToastOptions): number;
+  /** Post a local notification and return the request ID or a negative SDK error. */
   function postNotification(options: NotificationOptions): number;
   function updateNotification(options: NotificationOptions): number;
   function cancelNotification(id: string): number;
@@ -176,6 +188,10 @@ declare function onLifecycle(event: number): void;
 
 declare namespace DeskTile {
   function destroy(target:number):number;
+  function getBytesResult(handle:number, property:number):{result:number;data:ArrayBuffer|null};
+  function userFilesList(path:string, offset?:number, options?:DeskTileScopeOptions):number;
+  /** @internal */
+  function _decodeUtf8(buffer:ArrayBuffer):string;
   function storageReadResult(key:string):import("./platform").StorageReadResult;
   function platformRequest(json:string,settings?:import("./platform").RequestScope):number;
   function platform(operation:string,options?:Record<string,unknown>,settings?:import("./platform").RequestScope):number;
@@ -219,7 +235,13 @@ declare function onDateTimeChanged(target:number,day:number,minute:number):void;
 
 ```ts
 declare function onLanguageChanged(locale:string):void;
-/** Delivered after the banner opens this application. */
+/** Receives the selected control_center ID. Legacy shortcuts pass no arguments. */
+```
+
+## onControlCenter
+
+```ts
+declare function onControlCenter(actionId?:string):void;
 ```
 
 ## onNotification

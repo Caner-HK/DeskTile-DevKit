@@ -58,13 +58,14 @@ stepper:u.numberStepper({id:'count',value:'10',unit:'次',symbols:'arrows'})
       'canvas-view':('画布','<dt-canvas id="chart" width="600" height="240"/>'),
       'checkbox':('复选框','<dt-row height="56" gap="24" alignment="1"><dt-checkbox width="48" height="48"/><dt-checkbox checked="true" width="48" height="48"/><dt-checkbox indeterminate="true" width="48" height="48"/><dt-checkbox checked="true" enabled="false" width="48" height="48"/></dt-row>'),
       'choice-stepper':('左右步进器','<dt-list><dt-list-row text="音量" font-size="20" height="76"><dt-choice-stepper id="volume" height="76" minimum="0" maximum="100" step="5" value="60"/></dt-list-row></dt-list>'),
+      'link':('链接','<dt-list has-following-content="true"><dt-list-row text="查看全部应用" height="76"/><dt-list-row text="安装应用" height="76"/></dt-list><dt-link id="privacy" prefix="如需查看所有应用的权限，请前往" text="隐私权" suffix="。"/>'),
       'list-note':('列表说明','<dt-list has-following-content="true">'+builders['note'].split('<dt-list-note')[0]+'</dt-list><dt-list-note'+builders['note'].split('<dt-list-note')[1]),
       'document-editor':('文本编辑器','<dt-scroll flex-grow="1"><dt-document-editor id="editor" text="旅行计划&#10;&#10;周六上午出发，带上相机和水。" padding="24" height="376" document-headings="true"/></dt-scroll>'),
       'date-time-picker':('日期时间选择器','<dt-date-time-picker id="date" width="752"/>'),
       'duration-picker':('时长选择器','<dt-duration-picker id="duration" width="752" minimum="0" maximum="3600" value="60"/>'),
     }
 
-FLUSH={'list','list-row','list-compact','list-note','scroll-view','toggle','document-editor','choice-stepper','fab'}
+FLUSH={'list','list-row','list-compact','link','list-note','scroll-view','toggle','document-editor','choice-stepper','fab'}
 CENTER={'image','stack','number-stepper','canvas-view','menu'}
 def page(name,title,snippet):
     if name in ('loading-squares','loading-bars'):
@@ -76,6 +77,8 @@ def page(name,title,snippet):
     return '<dt-page>'+appbar(title)+f'<dt-column flex-grow="1"{attrs}>'+snippet+'</dt-column></dt-page>'
 
 def script(name):
+    if name=='link':
+        return "function onEvent(event,target){if(event===0&&target===DeskTile.byId('privacy'))DeskTile.setText(DeskTile.byId('catalog-title'),0,'隐私权');}\n"
     if name=='date-time-picker':
         return "function enter(){DeskTile.configureDateTimePicker(DeskTile.byId('date'),{mode:'both',symbols:'arrows',date:'2026-10-29',time:'12:34',dateLabel:'日期',timeLabel:'时间',units:['年','月','日','时','分']});}\n"
     if name=='duration-picker':

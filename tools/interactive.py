@@ -11,15 +11,21 @@ prelude=prelude.replace("OUT=ROOT/'build/renderer'", "OUT=ROOT/'build/interactiv
 exec(prelude, {'__file__':str(ROOT/'tools/renderer.py')})
 (OUT/'adapter.h').write_text((OUT/'preview.cpp').read_text(encoding='utf-8').split('int wmain(')[0],encoding='utf-8')
 shutil.copyfile(ROOT/'tools/interactive.cpp',OUT/'interactive.cpp')
-for name in ('preview_desktop.h','preview_files.h','preview_native.h','preview_storage.h','preview_config.h','preview_chrome.h','preview_network.h','preview_notifications.h','preview_icon_resources.h'):
+# Expose the actual QuickJS ceiling only in the desktop adapter.
+runner_header=OUT/'src/runtime/JavaScriptAppRunner.h'
+runner_source=(REPO/'src/runtime/JavaScriptAppRunner.h').read_text(encoding='utf-8')
+anchor='    dt_app_context contextHandle() const'
+if runner_source.count(anchor)!=1:raise RuntimeError('Cannot find the JS runner preview hook')
+runner_header.write_text(runner_source.replace(anchor,'    size_t previewHeapBytes() const { return memoryBudget_; }\n'+anchor),encoding='utf-8')
+for name in ('preview_desktop.h','preview_files.h','preview_native.h','preview_storage.h','preview_config.h','preview_chrome.h','preview_network.h','preview_notifications.h','preview_toast.h','preview_icon_resources.h'):
     shutil.copyfile(ROOT/'tools'/name,OUT/name)
 for folder in ('storage','crypto'):
     shutil.copytree(REPO/'src'/folder,OUT/'src'/folder,dirs_exist_ok=True)
 for name in ('NotificationBanner.h','NotificationMotion.h','NotificationTime.h'):
     shutil.copyfile(REPO/'src/graphics'/name,OUT/'src/graphics'/name)
-for name in ('SharedDataService.h','SharedDataService.cpp','CalendarDataService.h','CalendarAgendaService.h','CalendarAgendaIndex.h','LocaleService.h','LocaleService.cpp','SystemLanguage.h','NotificationQueue.h','FileService.h','FileService.cpp','TaskRuntime.h'):
+for name in ('AppFailureCode.h','SharedDataService.h','SharedDataService.cpp','CalendarDataService.h','CalendarAgendaService.h','CalendarAgendaIndex.h','LocaleService.h','LocaleService.cpp','SystemLanguage.h','NotificationQueue.h','FileService.h','FileService.cpp','TaskRuntime.h','Toast.h'):
     shutil.copyfile(REPO/'src/system'/name,OUT/'src/system'/name)
-for name in ('KernelJsonMemory.h','KernelJsonApi.h','HttpClient.h'):
+for name in ('KernelJsonMemory.h','KernelJsonApi.h','HttpClient.h','ExternalObject.h'):
     shutil.copyfile(REPO/'src/platform'/name,OUT/'src/platform'/name)
 (OUT/'src/apps/calendar').mkdir(parents=True,exist_ok=True)
 shutil.copyfile(REPO/'src/apps/calendar/CalendarSources.h',OUT/'src/apps/calendar/CalendarSources.h')
@@ -57,9 +63,11 @@ p.write_text(s,encoding='utf-8')
 p=OUT/'src/graphics/Canvas.cpp'
 p.write_text(p.read_text(encoding='utf-8').replace('#include "../../MtrPidsHostFontCache.h"',''),encoding='utf-8')
 vs=subprocess.check_output(['C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe','-latest','-products','*','-property','installationPath'],text=True).strip()
+for part in ('miniz.h','miniz.c'):
+    shutil.copyfile(REPO/'third_party/pngle-upstream/kikuchan-pngle-b1c6819/src'/part,OUT/part)
 qjs=REPO/'components/quickjs-ng/quickjs-ng'
 cjson=REPO/'.tools/esp-idf-f1a1df9b/components/json/cJSON'
-c='cl /nologo /utf-8 /std:c11 /O2 /MT /TC /DQUICKJS_NG_BUILD /D_CRT_SECURE_NO_WARNINGS /I"'+str(qjs)+'" /c '+' '.join('"'+str(qjs/(n+'.c'))+'"' for n in ('quickjs','dtoa','libregexp','libunicode'))
+c='cl /nologo /utf-8 /std:c11 /O2 /MT /TC miniz.c /DQUICKJS_NG_BUILD /D_CRT_SECURE_NO_WARNINGS /I"'+str(qjs)+'" /c '+' '.join('"'+str(qjs/(n+'.c'))+'"' for n in ('quickjs','dtoa','libregexp','libunicode'))
 runner=f'cl /nologo /utf-8 /std:c++17 /EHsc /O2 /MT /DESP_PLATFORM /D_CRT_SECURE_NO_WARNINGS /I. /I"{qjs}" /c src/runtime/JavaScriptAppRunner.cpp'
 sources=['runtime/NativeSdkHost.cpp','runtime/NativeAppRunner.cpp','runtime/HtmlComponentDocument.cpp','ui/ComponentTree.cpp','ui/ComponentProperties.cpp','ui/ComponentRuntime.cpp','ui/ComponentRenderer.cpp','ui/CanvasComponentTarget.cpp','graphics/Canvas.cpp','runtime/data/SharedDataRepository.cpp','system/SharedDataService.cpp','crypto/Sha256.cpp']
 args=' '.join('"src/'+n+'"' for n in sources)
@@ -71,7 +79,7 @@ args+=' src/system/FileService.cpp'
 args+=' preview_tasks.cpp'
 Image.open(ROOT/'assets/logo.png').save(OUT/'preview.ico',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128)])
 (OUT/'preview.rc').write_text('1 ICON "preview.ico"\n',encoding='utf-8')
-host=f'cl /nologo /utf-8 /std:c++17 /EHsc /O2 /MT /D_CRT_SECURE_NO_WARNINGS /I. /Isrc /I"{qjs}" /I"{cjson}" interactive.cpp {args} "{cjson}/cJSON.c" JavaScriptAppRunner.obj quickjs.obj dtoa.obj libregexp.obj libunicode.obj preview.res user32.lib gdi32.lib comdlg32.lib winhttp.lib uiautomationcore.lib oleaut32.lib ole32.lib /Fe:interactive.exe'
+host=f'cl /nologo /utf-8 /std:c++17 /EHsc /O2 /MT /D_CRT_SECURE_NO_WARNINGS /I. /Isrc /I"{qjs}" /I"{cjson}" interactive.cpp {args} "{cjson}/cJSON.c" JavaScriptAppRunner.obj miniz.obj quickjs.obj dtoa.obj libregexp.obj libunicode.obj preview.res user32.lib gdi32.lib comdlg32.lib winhttp.lib uiautomationcore.lib oleaut32.lib ole32.lib /Fe:interactive.exe'
 subprocess.run('cmd /d /c '+f'call "{vs}/Common7/Tools/VsDevCmd.bat" -arch=x64 -host_arch=x64 >nul && rc /nologo preview.rc && {c} && {runner} && {host}',cwd=OUT,check=True)
 shutil.copyfile(OUT/'interactive.exe',ROOT/'renderer/interactive.exe')
 shutil.copyfile(OUT/'ui-fonts.pack',ROOT/'renderer/ui-fonts.pack')

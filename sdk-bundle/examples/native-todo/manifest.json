@@ -10,5 +10,5 @@
   "sdk": {"minimum": "1.0", "target": "1.0"},
   "icons": {"application": "assets/application.dti", "tile": "assets/tile.dti", "tile_variants": true, "splash": "assets/splash.dti"},
   "tile": {"default_size": "2x2", "supported_sizes": ["1x1", "2x2", "4x2", "4x4"]},
-  "permissions": ["tasks.read", "tasks.write"]
+  "permissions": ["tasks.read", "tasks.write", "notifications"]
 }

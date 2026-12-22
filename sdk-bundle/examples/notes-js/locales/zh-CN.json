@@ -1,4 +1,6 @@
 {
+  "previousPage": "上一页",
+  "nextPage": "下一页",
   "import": "导入文本文件",
   "export": "导出为文件",
   "readReason": "导入你选择的文本文件",
@@ -9,7 +11,7 @@
   "readFailure": "原有便签仍保留，请重新选择文件。",
   "writeFailure": "便签仍保留，请选择其他文件名或重试。",
   "invalid": "文件内容不适用",
-  "invalidBody": "请选择不超过 512 字节的 UTF-8 文本文件。",
+  "invalidBody": "请选择不超过 8 KB的 UTF-8 文本文件。",
   "complete": "导出完成",
   "upgrade": "这项功能需要更新系统。",
   "hint": "使用首页顶部的导入按钮添加文本文件；编辑便签时，顶部导出按钮可将当前内容保存为文本文件。",

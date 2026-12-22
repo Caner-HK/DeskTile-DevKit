@@ -4,6 +4,7 @@
 namespace desktile::sdk {
 enum class WesternFont : uint8_t { MiSans=0, GdsTransport=1, Cabin=2, NotoSans=3, SourceSerif=4 };
 inline constexpr int westernFontCount=5;
+inline constexpr WesternFont defaultWesternFont=WesternFont::GdsTransport;
 inline constexpr WesternFont westernFontChoices[]{WesternFont::GdsTransport,WesternFont::Cabin,WesternFont::MiSans,WesternFont::NotoSans,WesternFont::SourceSerif};
 inline constexpr bool validWesternFont(WesternFont family){return static_cast<unsigned>(family)<westernFontCount;}
 inline constexpr const char *westernFontName(WesternFont family){

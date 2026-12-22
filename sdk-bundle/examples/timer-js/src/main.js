@@ -1,6 +1,6 @@
-const TEXT=0,VISIBLE=4,ENABLED=5,ICON=3,VALUE=7,CANVAS=29,SURFACE=31;
+const TEXT=0,VISIBLE=4,ENABLED=5,ICON=3,VALUE=7,CANVAS=29,SURFACE=31,CONTROL_CENTER_BLOCKED=64;
 const handles={};
-for(const id of ['error-dialog','error-title','error-body','error-close'])handles[id]=DeskTile.byId(id);
+for(const id of ['center-dialog','center-title','center-body','center-cancel','center-try','error-dialog','error-title','error-body','error-close'])handles[id]=DeskTile.byId(id);
 for(const id of ['page','bar','bar-title','body','content','status','clock','focus-screen','focus','one','five','fifteen','custom','start','reset','back','navigation-icon','info-dialog','info-title','info-usage','info-persistence','info-close','alarm','alarm-group','alarm-title','alarm-hint','picker','picker-cancel','picker-save','time-selector','options','pause','restart','end'])handles[id]=DeskTile.byId(id);
 const language=DeskTile.createI18n('locales/catalog.json');
 const launch=DeskTile.launchInfo(),exitIcon=launch?launch.exitIcon:13;
@@ -13,6 +13,41 @@ const presetIds=['one','five','fifteen'];
 let recentDurations=[60000,300000,900000];
 let infoOpen=false,pickerOpen=false,optionsOpen=false,draftSeconds=300,status='ready',saveFailed=false;
 let errorOpen=false;
+const CENTER_PERMISSION=18;
+let centerRequest=0,centerIntro=false,centerSeen=false;
+const centerKey='timer-center-intro';
+function dismissAlarm(){
+    choose(duration,false);
+    save();
+    if(!errorOpen&&!centerSeen&&!centerRequest&&DeskTile.permission(CENTER_PERMISSION)===0){
+        const record=DeskTile.storageReadResult(centerKey);
+        centerIntro=record.result===-8;
+        centerSeen=record.result===0;
+    }
+    screen();display(true);
+}
+function finishIntro(accept){
+    centerIntro=false;centerSeen=true;
+    screen();
+    DeskTile.storageWrite(centerKey,new Uint8Array([1]).buffer);
+    if(accept)offerControl();
+}
+function offerControl(){
+    if(centerRequest)return;
+    const permission=DeskTile.permission(CENTER_PERMISSION);
+    if(permission===1||permission===2){
+        DeskTile.showToast(t(permission===1?'centerAdd':'centerDenied'));
+        return;
+    }
+    const result=DeskTile.requestPermission(CENTER_PERMISSION,t('centerReason'));
+    if(result>0)centerRequest=result;
+    else DeskTile.showToast(t(result===0?'centerAdd':result===-1?'centerDenied':'centerBusy'));
+}
+function onPermissionResult(request,permission,state){
+    if(!centerRequest||request!==centerRequest||permission!==CENTER_PERMISSION)return;
+    centerRequest=0;
+    if(state===1)DeskTile.showToast(t('centerAdd'));
+}
 let savedBytes=null;
 let alarmHint='';
 let shown=-1,fillPixel=-1,blink=-1,colors=null,press=null,optionsUntil=0,waveClock=0,waveAt=0,waveFrame=-1;
@@ -48,6 +83,10 @@ function renderLabels(){
     ['hour','minute','second'].forEach((key,i)=>cornerBytes.set(DeskTile.utf8Encode(t(key)),44+i*12));
     DeskTile.setBytes(handles['time-selector'],62,cornerBuffer);
     presetIds.forEach((id,i)=>text(id,presetLabel(recentDurations[i])));
+    if(centerIntro){
+        text('center-title',t('centerTitle'));text('center-body',t('centerBody'));
+        text('center-cancel',t('cancel'));text('center-try',t('centerTry'));
+    }
     const labels={'custom':'custom','reset':'reset','picker-cancel':'cancel','picker-save':'confirm','info-title':'about','info-usage':'usage','info-persistence':'persistence','info-close':'close','alarm-title':'expired','restart':'restart','end':'end'};
     for(const id of Object.keys(labels))text(id,t(labels[id]));
     displayAlarmHint(DeskTile.monotonicMs());
@@ -61,14 +100,16 @@ function renderLabels(){
     for(const [id,key] of [['back',pickerOpen||exitIcon!==13?'back':'home'],['clock','setDuration'],['focus','holdOptions'],['time-selector','setDuration']])DeskTile.setText(handles[id],1,t(key));
     if(typeof DeskTile.registerMenu==='function')DeskTile.registerMenu(aboutAvailable()?[{action:102,label:t('about'),icon:37,type:0}]:[]);
 }
-function aboutAvailable(){return !focused&&!alarming&&!pickerOpen&&!errorOpen&&!infoOpen;}
+function aboutAvailable(){return !centerIntro&&!focused&&!alarming&&!pickerOpen&&!errorOpen&&!infoOpen;}
 function screen(){
     visible('bar',!focused&&!alarming);visible('body',!focused&&!alarming);
     visible('focus-screen',focused&&!alarming);visible('alarm',alarming);
     visible('content',!pickerOpen);visible('picker',pickerOpen);
     visible('info-dialog',infoOpen);visible('options',optionsOpen&&!alarming);
+    visible('center-dialog',centerIntro);
     visible('error-dialog',errorOpen);
     DeskTile.setNumber(handles.page,SURFACE,alarming?1:focused?3:0);
+    DeskTile.setBoolean(handles.page,CONTROL_CENTER_BLOCKED,running);
     renderLabels();
 }
 function picker(value){
@@ -124,6 +165,12 @@ function tick(now){
     if(alarming){displayAlarmHint(now);const phase=Math.floor(now/500)%2;if(phase!==blink){blink=phase;visible('alarm-group',phase===0);}}
     else display(false);
 }
+function onControlCenter(){
+    if(running||alarming||centerIntro||errorOpen)return;
+    duration=recentDurations[0]||duration;
+    remaining=duration;
+    start(true);
+}
 function enter(){
     errorOpen=false;
     savedBytes=null;
@@ -172,10 +219,19 @@ function onEvent(event,target,value){
         if(pickerOpen&&!errorOpen&&Number.isInteger(value)&&value>=0&&value<=359999){draftSeconds=value;pickerRender();}
         return;
     }
-    if(event===9){if(target===102&&aboutAvailable()){infoOpen=true;screen();}return;}
+    if(event===9){
+        if(!aboutAvailable())return;
+        if(target===102){infoOpen=true;screen();}
+        return;
+    }
     if(event!==0)return;
     if(errorOpen){if(target===handles['error-close']||target===handles.back){errorOpen=false;visible('error-dialog',false);renderLabels();}return;}
-    if(alarming){if(target===handles.alarm){choose(duration);save();}return;}
+    if(centerIntro){
+        if(target===handles['center-try'])finishIntro(true);
+        else if(target===handles['center-cancel']||target===handles.back)finishIntro(false);
+        return;
+    }
+    if(alarming){if(target===handles.alarm)dismissAlarm();return;}
     if(optionsOpen){
         optionsUntil=DeskTile.monotonicMs()+5000;
         if(target===handles.pause){tick(DeskTile.monotonicMs());if(alarming)return;if(running){running=false;status='paused';screen();save();}else start(true);return;}

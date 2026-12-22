@@ -1,5 +1,7 @@
 # Images, icons and tiles
 
+[Documentation home](/en/) / [Development tools](/en/tools/)
+
 VS Code provides two tools: **Application Icons and Tiles** manages application identity and desktop tiles; **Import Resources** offers **Import icon** and **Import image** tabs in one editor. Both export device DTI resources. **Build Application** packages the resources and code into a `.dtapp`.
 
 <!-- page-outline -->
@@ -80,7 +82,7 @@ python -m pip install Pillow CairoSVG
 
 Use self-contained SVG paths and images. Convert text to paths for portable vector artwork.
 
-## SDK 1.0 complete static tiles
+## SDK 1.1 complete static tiles
 
 Custom drawing sets `tile.full_image` and `icons.tile_variants`. System managed exports square icon variants and removes `tile.full_image`. This example declares custom drawing:
 

@@ -33,8 +33,12 @@ installer check declaration, path, dimensions, encoding, payload length and
 integrity. Empty transparent icons fail validation. Omitting the declaration
 uses the system notification bell.
 
-The first phase uses this resource only in the banner. Status bar notification
-icons and persistent notification history belong to the notification-center phase.
+The status bar defaults to three monochrome icons. Users can hide them or
+set a limit of one, three or five. The system groups notifications
+from the same app. It renders the silhouette of `icons.notification` at
+22 × 22 pixels without a colored tile. For a recognizable shape, supply a
+theme mask or masked RGB565 with a transparent background. The system uses
+the bell when the icon has no usable silhouette.
 
 ## JavaScript
 
@@ -137,4 +141,51 @@ Declare `notifications` and request permission from a relevant foreground action
 Report only task IDs whose progress is actually visible using `DeskTile.tasks.presented([id])` in JavaScript, or a Native platform request `{"schema":1,"operation":"tasks.presented","ids":["123"]}`. Replace the list when scrolling or changing pages, and send an empty list when progress is covered or the page is left. Up to 12 IDs are accepted. IDs are scoped to the calling application's identity. Closing the application clears this registration; the JavaScript router also clears it during page transitions. Polling `tasks.list` alone leaves notifications enabled.
 
 The completion decision uses the presented IDs at completion time. Results not already visible enter the existing bounded banner queue. Application name and icon come from the system package identity. Result titles follow the system language; the body contains the task title. Clicking delivers the existing `DT_EVENT_NOTIFICATION` / `onNotification` callback with ID `task-<taskId>-<attempt>` and JSON data string `{"taskId":"123"}`. Resolve that task through `tasks.get` or `tasks.list`. The built-in Files app opens and scrolls its task list to the selected task. If its editor or download form is in use, the destination is retained until that interaction finishes.
+
+## Scheduled task and calendar reminders
+
+The system schedules reminders from the saved shared task or event. Apps declare
+and request `notifications`, together with their task/calendar write permission,
+then save reminder fields in the existing `data.create` or `data.update` request:
+
+```json
+{"operation":"data.update","collection":"tasks","id":"42","revision":3,
+ "fields":{"due_date":"2026-12-31","due_time":"09:00","reminder":true}}
+```
+
+```json
+{"operation":"data.update","collection":"events","id":"42","revision":3,
+ "fields":{"reminder":true,"reminder_minutes":15}}
+```
+
+Tasks require a date and time. Events accept `reminder_minutes` of 0, 5, 10,
+15, 30 or 60, relative to the start. An all-day event starts at local midnight.
+Dates follow the device's selected time zone, including its daylight-saving
+rules. Setting `reminder` to false removes the registration. Completing or
+deleting a task, deleting an event or deleting its calendar also removes it.
+Existing records default to reminders off.
+
+The app may exit immediately after saving. The system checks its in-memory
+deadline once per second and loads the records on mutation, clock/time-zone
+change, startup or the next due time. It uses the existing background worker;
+idle clock checks perform no storage reads. During exclusive update operations,
+delivery resumes when normal system services resume. At startup, a due reminder
+that has no delivery receipt is eligible for delivery.
+
+The record's creator owns the reminder. Notification permission is required
+when enabling it and again when scheduling delivery. Revoking permission
+suspends delivery; granting it again permits pending due reminders. The normal
+bounded notification queue provides the banner, app icon and activation event.
+The notification ID is `reminder-0-<taskId>` or `reminder-1-<eventId>` and its data
+is a JSON string containing `taskId` or `eventId`. The system title is localized;
+the body is the task/event title.
+
+The delivery table lives in `/desktile/data/@reminders.dat` and uses verified
+atomic replacement. Its identity includes the owner, record ID, local due date,
+time and reminder offset. Renaming preserves a delivery receipt; changing the
+schedule creates a new reminder. The receipt is committed after acceptance into
+the notification queue. A power loss between acceptance and that commit can
+repeat the banner after reboot. Queue acceptance is the delivery boundary;
+receipts do not represent whether the user read the banner. Factory reset clears
+the table with the other application data.
 

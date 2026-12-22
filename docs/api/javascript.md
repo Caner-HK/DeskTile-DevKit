@@ -2,6 +2,10 @@
 
 [文档首页](/) / [API 参考](/api/)
 
+启动时根据可用 PSRAM 选择 QuickJS 堆上限，依次为 512、640、768、1024、1280 或 1536 KiB。建议按 512 KiB 规划基本功能。预览器显示的是模拟环境的预算。
+
+[Toast 提示](../services/toast.md)（SDK 1.1）
+
 `DeskTile` 是设备运行时提供的全局对象。类型声明随项目复制到 `.desktile/types`，编辑器据此提供签名与类型检查。
 
 请求成功返回正数 ID，立即失败返回具体负数错误；同步操作和已满足的权限请求按各自签名处理。所有句柄和请求归调用应用所有。
@@ -91,6 +95,7 @@ declare namespace DeskTile {
   function byId(id: string): number;
   function setText(handle: number, property: number, value: string): number;
   function setNumber(handle: number, property: number, value: number): number;
+  /** Property 64 on a root page reserves the top edge while true. */
   function setBoolean(handle: number, property: number, value: boolean): number;
   function setColor(handle: number, property: number, value: number): number;
   function setBytes(handle: number, property: number, value: ArrayBuffer): number;
@@ -107,7 +112,14 @@ declare namespace DeskTile {
     /** Event timestamp in Unix seconds, in the past or future. Defaults to posting time. */
     eventTime?: number;
   }
-  /** Returns a positive request ID or a negative SDK error. App identity comes from the host. */
+  type ToastIcon = "check"|"close"|"refresh"|"open"|"delete"|"copy"|"settings"|"save"|"info"|`${string}.dti`;
+  type ToastOptions = {leading?: ToastIcon} & (
+    {label?: string; icon?: never} |
+    {label?: never; icon: ToastIcon}
+  );
+  /** Completes with {action: boolean}. Custom DTI icons use 28 px on the left and 24 px on the right. */
+  function showToast(message: string, options?: ToastOptions): number;
+  /** Post a local notification and return the request ID or a negative SDK error. */
   function postNotification(options: NotificationOptions): number;
   function updateNotification(options: NotificationOptions): number;
   function cancelNotification(id: string): number;
@@ -180,6 +192,10 @@ declare function onLifecycle(event: number): void;
 
 declare namespace DeskTile {
   function destroy(target:number):number;
+  function getBytesResult(handle:number, property:number):{result:number;data:ArrayBuffer|null};
+  function userFilesList(path:string, offset?:number, options?:DeskTileScopeOptions):number;
+  /** @internal */
+  function _decodeUtf8(buffer:ArrayBuffer):string;
   function storageReadResult(key:string):import("./platform").StorageReadResult;
   function platformRequest(json:string,settings?:import("./platform").RequestScope):number;
   function platform(operation:string,options?:Record<string,unknown>,settings?:import("./platform").RequestScope):number;
@@ -223,7 +239,13 @@ declare function onDateTimeChanged(target:number,day:number,minute:number):void;
 
 ```ts
 declare function onLanguageChanged(locale:string):void;
-/** Delivered after the banner opens this application. */
+/** Receives the selected control_center ID. Legacy shortcuts pass no arguments. */
+```
+
+## onControlCenter
+
+```ts
+declare function onControlCenter(actionId?:string):void;
 ```
 
 ## onNotification

@@ -12,6 +12,8 @@ source=source.replace("ROOT = Path(__file__).resolve().parents[1]",'ROOT = REPO'
 exec(source,{'REPO':REPO,'DESTINATION':OUT,'__file__':str(REPO/'tools/render_pids_review.py')})
 for folder in ('ui','runtime','package','security'):
     shutil.copytree(REPO/'src'/folder,OUT/'src'/folder,dirs_exist_ok=True)
+for name in ('StatusBarSymbols.h','WifiIconMasks.h','Toast.h'):
+    shutil.copyfile(REPO/'src/graphics'/name,OUT/'src/graphics'/name)
 shutil.copytree(REPO/'sdk/include',OUT/'sdk/include',dirs_exist_ok=True)
 shutil.copyfile(REPO/'src/platform/TextBuffer.h',OUT/'src/platform/TextBuffer.h')
 (OUT/'esp_heap_caps.h').write_text('#pragma once\n#include <cstdlib>\n#define MALLOC_CAP_SPIRAM 0\n#define MALLOC_CAP_INTERNAL 0\n#define MALLOC_CAP_8BIT 0\ninline size_t heap_caps_get_free_size(int){return 8*1024*1024;}\ninline void *heap_caps_malloc(size_t n,int){return malloc(n);}\ninline void heap_caps_free(void *p){free(p);}\n')

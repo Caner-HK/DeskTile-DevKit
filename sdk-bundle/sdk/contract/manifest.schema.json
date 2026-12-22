@@ -51,6 +51,14 @@
       "maxLength": 63,
       "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
     },
+    "metadata": {
+      "type": "object",
+      "required": ["author"],
+      "additionalProperties": false,
+      "properties": {
+        "author": {"type": "string", "minLength": 1, "maxLength": 63, "pattern": "^[^\\x00-\\x1F\\x7F]+$"}
+      }
+    },
     "version_code": {
       "type": "integer",
       "minimum": 1,
@@ -77,13 +85,15 @@
       "properties": {
         "minimum": {
           "type": "string",
-          "pattern": "^[0-9]+\\.[0-9]+$"
+          "enum": ["1.0", "1.1"]
         },
         "target": {
           "type": "string",
-          "pattern": "^[0-9]+\\.[0-9]+$"
+          "enum": ["1.0", "1.1"]
         }
-      }
+      },
+      "if": {"properties": {"minimum": {"const": "1.1"}}},
+      "then": {"properties": {"target": {"const": "1.1"}}}
     },
     "icons": {
       "type": "object",
@@ -264,6 +274,32 @@
         }
       }
     },
+    "control_center": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "Requires control-center and minimum SDK 1.1. Action IDs must be unique per package.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,15}$"},
+          "name": {
+            "oneOf": [
+              {"$ref": "#/properties/control_center/$defs/label"},
+              {
+                "type": "object", "minProperties": 1,
+                "propertyNames": {"enum": ["en", "en-US", "zh-CN", "zh-HK"]},
+                "not": {"required": ["en", "en-US"]},
+                "additionalProperties": {"$ref": "#/properties/control_center/$defs/label"}
+              }
+            ]
+          }
+        }
+      },
+      "$defs": {"label": {"type": "string", "minLength": 1, "maxLength": 31, "pattern": "^[^\\x00-\\x1F\\x7F]+$"}}
+    },
     "permissions": {
       "type": "array",
       "uniqueItems": true,
@@ -286,7 +322,8 @@
           "calendar.read",
           "calendar.write",
           "tasks.read",
-          "tasks.write"
+          "tasks.write",
+          "control-center"
         ]
       }
     }
@@ -330,6 +367,13 @@
     }
   },
   "allOf": [
+    {
+      "if": {"required": ["control_center"]},
+      "then": {"properties": {
+        "permissions": {"contains": {"const": "control-center"}},
+        "sdk": {"properties": {"minimum": {"const": "1.1"}, "target": {"const": "1.1"}}}
+      }}
+    },
     {
       "if": {
         "properties": {

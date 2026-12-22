@@ -48,10 +48,11 @@ Each component page explains its purpose, usage, properties, events and real lig
 - [List](list.md)
 - [Compact list](list-compact.md)
 - [List row](list-row.md)
+- [Link](link.md)
 - [List note](list-note.md)
 - [Dialog](dialog.md)
 - [Menu](menu.md)
 
 ## System surfaces and combinations
 
-FAB and color swatches are Button variants. Page menus use `ui.menu`; [App Menu](app-menu.md) is registered with the system. Public Dialog offers embedded and centered presentations; the system also has its own side dialog. Native system radio drawing is available internally; SDK 1.0 has no standalone Radio enum. Compose breadcrumbs with Row, Button and Text, and list group headings with Text above List in the same scroll content.
+FAB and color swatches are Button variants. Page menus use `ui.menu`; [App Menu](app-menu.md) is registered with the system. Public Dialog offers embedded and centered presentations; the system also has its own side dialog. Native system radio drawing is available internally; SDK 1.1 has no standalone Radio enum. Compose breadcrumbs with Row, Button and Text, and list group headings with Text above List in the same scroll content.

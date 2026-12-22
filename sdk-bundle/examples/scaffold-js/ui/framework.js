@@ -23,6 +23,7 @@
         return bytes;
     }
     D.utf8Encode=function(value){
+        if(typeof D._encodeUtf8==="function")return new Uint8Array(D._encodeUtf8(String(value)));
         const out=[];for(const c of String(value)){const p=c.codePointAt(0);if(p>=0xd800&&p<=0xdfff)throw new Error("Invalid UTF-8 text");
             if(p<128)out.push(p);else if(p<2048)out.push(192|(p>>6),128|(p&63));else if(p<65536)out.push(224|(p>>12),128|((p>>6)&63),128|(p&63));else out.push(240|(p>>18),128|((p>>12)&63),128|((p>>6)&63),128|(p&63));}
         return new Uint8Array(out);
@@ -62,7 +63,7 @@
     }
     D.template = (name, values) => template(name, values || {}, []);
     D.loadPage = function (name, values) { return D.loadDocument(D.template(name, values)); };
-    let router = null;
+    let router = null, toastRequest = 0;
     D.createRouter = function (routes, options) {
         if (router) throw new Error("One router per application");
         options = options || {}; const limit = options.historyLimit === undefined ? 16 : options.historyLimit;
@@ -85,7 +86,11 @@
                 if(current&&D.tasks)D.tasks.presented([],{scope:"application"});
                 const result = D.loadDocument(markup);
                 if (result !== 0) { hook(current, "onResume", ["load-failed"]); throw new Error("Page load failed: " + result); }
-                if (current) { for (const id of current.requests) D.cancelRequest(id); current.requests.length = 0; }
+                if (current) {
+                    // Detach the old route's callback, but let the system finish the Toast.
+                    for (const id of current.requests) if (id !== toastRequest) D.cancelRequest(id);
+                    current.requests.length = 0;
+                }
                 if (mode === "back") history.pop();
                 else if (mode === "replace" && history.length) history[history.length - 1] = target;
                 else { history.push(target); if (history.length > limit) history.shift(); }
@@ -122,6 +127,7 @@
         D[name] = function () { const args = Array.prototype.slice.call(arguments), options = args[name === "requestPermission" || name === "userFilesList" ? 2 : 1]; const request = native.apply(D, args); if (router && Number.isInteger(request)&&request>0&&!(options && options.scope === "application")) router.track(request); return request; };
     }
     D._pageHook = function (name, args) {
+        if (name === "onRequestComplete" && args[0] === toastRequest) toastRequest = 0;
         if(name==='onLanguageChanged'&&typeof D._localeChanged==='function')D._localeChanged(args[0]);
         if (!router) return;
         if (name === "leave") return router.dispatch("onLeave", ["exit"]);
@@ -173,7 +179,22 @@
     D.platform = function(operation,options,settings){
         if(!(flags&16384)||typeof D.platformRequest!=="function")return -2;
         if(typeof operation!=="string"||!operation||options!==undefined&&(options===null||typeof options!=="object"||Array.isArray(options)))return -3;
-        return D.platformRequest(JSON.stringify(Object.assign({},options||{},{schema:1,operation})),settings);
+        const request = D.platformRequest(JSON.stringify(Object.assign({},options||{},{schema:1,operation})),settings);
+        if (operation === "toast.show" && request > 0) toastRequest = request;
+        return request;
+    };
+    D.showToast = function(message, options) {
+        if(typeof message!=="string" || !message.trim())return -3;
+        const args={message};
+        if(options!==undefined){
+            if(!options||typeof options!=="object"||Array.isArray(options))return -3;
+            for(const key of Object.keys(options)){
+                if(!["leading","label","icon"].includes(key)||typeof options[key]!=="string"||!options[key].trim())return -3;
+                args[key]=options[key];
+            }
+            if(args.label&&args.icon)return -3;
+        }
+        return D.platform("toast.show",args);
     };
     D.platformResult = buffer => JSON.parse(decode(buffer));
     const bleUInt=(value,min,max)=>{if(!Number.isInteger(value)||value<min||value>max)throw Error('Invalid Bluetooth parameter');return value;};
@@ -224,7 +245,9 @@
     const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
     D.fileBase64=function(data){const bytes=data instanceof ArrayBuffer?new Uint8Array(data):data;if(!(bytes instanceof Uint8Array)||bytes.byteLength>8192)throw new Error("File write exceeds byte budget");let out='';
         for(let i=0;i<bytes.length;i+=3){const n=(bytes[i]<<16)|((bytes[i+1]||0)<<8)|(bytes[i+2]||0);out+=alphabet[n>>>18]+alphabet[(n>>>12)&63]+(i+1<bytes.length?alphabet[(n>>>6)&63]:'=')+(i+2<bytes.length?alphabet[n&63]:'=');}return out;};
-    D.fileBytes=function(result){const s=result&&result.data_base64;if(typeof s!=='string'||s.length>10924||s.length%4||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s))throw new Error("Invalid file data");
+    D.fileBytes=function(result){const s=result&&result.data_base64;
+        if(typeof D._fileBytes==="function")return new Uint8Array(D._fileBytes(s));
+        if(typeof s!=='string'||s.length>10924||s.length%4||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s))throw new Error("Invalid file data");
         const padding=s.endsWith('==')?2:s.endsWith('=')?1:0,size=s.length/4*3-padding;if(size>8192)throw new Error("File read exceeds byte budget");const bytes=new Uint8Array(size);let at=0;
         for(let i=0;i<s.length;i+=4){const a=alphabet.indexOf(s[i]),b=alphabet.indexOf(s[i+1]),c=alphabet.indexOf(s[i+2]),d=alphabet.indexOf(s[i+3]);if(s[i+2]==='='&&(b&15)||s[i+3]==='='&&s[i+2]!=='='&&(c&3))throw new Error("Noncanonical file data");const n=(a<<18)|(b<<12)|((c<0?0:c)<<6)|(d<0?0:d);if(at<size)bytes[at++]=n>>>16;if(at<size)bytes[at++]=(n>>>8)&255;if(at<size)bytes[at++]=n&255;}return bytes;};
     function fileOperation(operation,path,options,settings){if(!(flags&524288))return -2;return D.platform('files.'+operation,Object.assign({},options||{},{path}),settings);}

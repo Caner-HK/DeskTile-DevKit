@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #define DT_SDK_ABI_MAJOR 1u
-#define DT_SDK_ABI_MINOR 0u
+#define DT_SDK_ABI_MINOR 1u
 #define DT_SDK_ABI_VERSION ((DT_SDK_ABI_MAJOR << 16u) | DT_SDK_ABI_MINOR)
 
 typedef uint32_t dt_app_context;
@@ -59,7 +59,8 @@ typedef enum dt_permission {
     DT_PERMISSION_CALENDAR_READ = 14,
     DT_PERMISSION_CALENDAR_WRITE = 15,
     DT_PERMISSION_TASKS_READ = 16,
-    DT_PERMISSION_TASKS_WRITE = 17
+    DT_PERMISSION_TASKS_WRITE = 17,
+    DT_PERMISSION_CONTROL_CENTER = 18
 } dt_permission;
 
 typedef enum dt_permission_state {
@@ -93,7 +94,8 @@ typedef enum dt_component_kind {
     DT_COMPONENT_LIST_NOTE,
     DT_COMPONENT_DOCUMENT_EDITOR,
     DT_COMPONENT_DATE_TIME_PICKER,
-    DT_COMPONENT_DURATION_PICKER
+    DT_COMPONENT_DURATION_PICKER,
+    DT_COMPONENT_LINK
 } dt_component_kind;
 
 /* Property payloads are encoded as documented by dt_property_value_kind.
@@ -177,7 +179,11 @@ typedef enum dt_property {
     /* Optional dt_date_time_corner_text_v1; absent means hidden. */
     DT_PROPERTY_DATE_TIME_CORNER_TEXT,
     /* Optional root-page dt_navigation_presentation_v1. Probe ui_set support. */
-    DT_PROPERTY_NAVIGATION_PRESENTATION
+    DT_PROPERTY_NAVIGATION_PRESENTATION,
+    /* Optional bool on the presented root page. Default false. */
+    DT_PROPERTY_CONTROL_CENTER_BLOCKED,
+    DT_PROPERTY_LINK_PREFIX,
+    DT_PROPERTY_LINK_SUFFIX
 } dt_property;
 
 typedef struct dt_navigation_presentation_v1 {
@@ -246,7 +252,9 @@ typedef enum dt_ui_event {
     DT_EVENT_POINTER_CANCEL,
     DT_EVENT_DATE_TIME_CHANGED,
     DT_EVENT_LANGUAGE_CHANGED,
-    DT_EVENT_NOTIFICATION
+    DT_EVENT_NOTIFICATION,
+    /* ASCII action ID bytes without a terminator. Legacy shortcuts have an empty payload. */
+    DT_EVENT_CONTROL_CENTER
 } dt_ui_event;
 
 /* Delivered after opening the owning application from a notification banner.

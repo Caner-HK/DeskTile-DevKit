@@ -2,7 +2,7 @@
 
 [Documentation home](/en/) / [API reference](/en/api/)
 
-SDK ABI: 1.0. Strings use UTF-8 and colors use `0xRRGGBB`. Handles belong to the application that creates them. Query optional capabilities before calling their APIs.
+SDK ABI: 1.1. Strings use UTF-8 and colors use `0xRRGGBB`. Handles belong to the application that creates them. Query optional capabilities before calling their APIs.
 
 <!-- page-outline -->
 [[toc]]
@@ -77,6 +77,9 @@ Property IDs follow this zero-based table. HTML uses names; scripts and Native c
 | 61 | `text-strikethrough` | bool |  |
 | 62 | `date-time-corner-text` | dt_date_time_corner_text_v1 |  |
 | 63 | `navigation-presentation` | dt_navigation_presentation_v1 |  |
+| 64 | `control-center-blocked` | bool |  |
+| 65 | `link-prefix` | utf8 |  |
+| 66 | `link-suffix` | utf8 |  |
 
 ## Events
 
@@ -101,6 +104,7 @@ Property IDs follow this zero-based table. HTML uses names; scripts and Native c
 | 16 | date-time-changed |
 | 17 | language-changed |
 | 18 | notification |
+| 19 | control-center |
 
 ## Runtime limits
 
@@ -112,6 +116,8 @@ Property IDs follow this zero-based table. HTML uses names; scripts and Native c
 | document_bytes | 65536 |
 | script_bytes | 262144 |
 | javascript_heap_bytes | 524288 |
+| javascript_heap_tiers_bytes | [524288, 655360, 786432, 1048576, 1310720, 1572864] |
+| native_elf_bytes | 786432 |
 | callback_cpu_ms | 100 |
 | module_count | 32 |
 | module_source_bytes | 262144 |
@@ -154,6 +160,7 @@ Property IDs follow this zero-based table. HTML uses names; scripts and Native c
 | textStrikethrough | 268435456 |
 | colorSwatch | 536870912 |
 | taskListTiles | 1073741824 |
+| notifications | 2147483648 |
 
 ## Source definitions
 

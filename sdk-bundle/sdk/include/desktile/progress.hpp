@@ -12,6 +12,17 @@ struct ProgressStyle {
 };
 struct ProgressMark { Rect bounds{};uint8_t opacity=0; };
 struct ProgressFrame { ProgressMark marks[5]{};unsigned count=0; };
+struct IndeterminateBarStyle {uint32_t duration=1400;unsigned lengthDivisor=5;};
+inline ProgressFrame indeterminateBarFrame(Rect track,uint64_t elapsed,IndeterminateBarStyle style={}){
+    ProgressFrame frame;
+    if(track.w<=0||track.h<=0)return frame;
+    const uint32_t duration=std::max<uint32_t>(1,style.duration);
+    const int position=int((elapsed%duration)*uint64_t(track.w)/duration);
+    const int width=std::max(1,track.w/int(std::max(1U,style.lengthDivisor)));
+    frame.marks[frame.count++]={{track.x+position,track.y,std::min(width,track.w-position),track.h},255};
+    if(position+width>track.w)frame.marks[frame.count++]={{track.x,track.y,position+width-track.w,track.h},255};
+    return frame;
+}
 struct LoadingTransition {
     static constexpr uint32_t duration=180;
     uint32_t finished=0;

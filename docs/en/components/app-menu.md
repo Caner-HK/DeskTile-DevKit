@@ -39,7 +39,7 @@ Event 9 is `app-menu`; `target` is the registered action and `value` is the togg
 
 ## Items and updates
 
-SDK 1.0 allows three registered items. Each registration replaces the current menu; an empty array clears it. Use the application's current language and register again when language or availability changes.
+SDK 1.1 allows three registered items. Each registration replaces the current menu; an empty array clears it. Use the application's current language and register again when language or availability changes.
 
 | Type | Meaning |
 | --- | --- |

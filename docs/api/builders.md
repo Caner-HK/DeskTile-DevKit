@@ -86,6 +86,12 @@ export interface NumberStepperOptions {
 }
 ```
 
+### link
+
+```ts
+export function link(options: { id?: string; text: string; prefix?: string; suffix?: string }): string;
+```
+
 ### choicePolicy
 
 ```ts

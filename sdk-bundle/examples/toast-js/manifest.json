@@ -1,0 +1,38 @@
+{
+  "manifest_version": 1,
+  "id": "hk.caner.toasttest",
+  "name": {
+    "zh-CN": "Toast 测试",
+    "zh-HK": "Toast 測試",
+    "en": "Toast Test",
+    "en-US": "Toast Test"
+  },
+  "version": "1.0.1",
+  "version_code": 2,
+  "metadata": {
+    "author": "Caner"
+  },
+  "runtime": "javascript",
+  "entry": {
+    "document": "src/index.html",
+    "script": "src/main.js"
+  },
+  "sdk": {
+    "minimum": "1.1",
+    "target": "1.1"
+  },
+  "icons": {
+    "application": "assets/application.dti",
+    "tile": "assets/tile.dti"
+  },
+  "tile": {
+    "default_size": "2x2",
+    "supported_sizes": [
+      "1x1",
+      "2x2",
+      "4x2",
+      "4x4"
+    ]
+  },
+  "permissions": []
+}

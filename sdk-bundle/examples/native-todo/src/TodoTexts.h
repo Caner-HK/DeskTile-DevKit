@@ -7,7 +7,7 @@ enum class Text {
     LeaveTitle, LeaveBody, DeleteList, DeleteTask, DeleteBody, ReadPermission, WritePermission,
     Denied, ReadError, WriteError, Conflict, Missing, Capacity, InvalidTitle, Unsupported,
     Retry, SetDate, ListColor, NonemptyList, AddDate, TaskTitle, OptionalNotes,
-    Overdue, Pending, Completed, NoLists, NoTasks, ListIcon, Progress, Latest, DeleteListBody, Close, ReadFailed, Count
+    Overdue, Pending, Completed, NoLists, NoTasks, ListIcon, Progress, Latest, DeleteListBody, Close, ReadFailed, Reminder, ReminderReason, ReminderDenied, Count
 };
 inline const char *text(Text id,const char *locale) {
     static const char *const values[][3]{
@@ -45,7 +45,10 @@ inline const char *text(Text id,const char *locale) {
         {"清单图标","清單圖示","List icon"},{"已完成 %u / %u","已完成 %u / %u","%u of %u completed"},
         {"最近：%s","最近：%s","Latest: %s"},
         {"删除此清单及其中的全部待办？","刪除此清單及其中的全部待辦？","Delete this list and all its tasks?"},
-        {"关闭","關閉","Close"}, {"读取失败","讀取失敗","Couldn't load"}
+        {"关闭","關閉","Close"}, {"读取失败","讀取失敗","Couldn't load"},
+        {"提醒","提醒","Reminder"},
+        {"在待办到期时发送提醒。","在待辦到期時傳送提醒。","Notify you when a task is due."},
+        {"请在应用权限中允许通知。","請在應用程式權限中允許通知。","Allow notifications in app permissions."}
     };
     static_assert(sizeof(values)/sizeof(values[0])==unsigned(Text::Count));
     const unsigned column=locale&&!std::strncmp(locale,"en",2)?2:locale&&!std::strcmp(locale,"zh-HK")?1:0;

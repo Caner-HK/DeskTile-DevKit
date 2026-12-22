@@ -58,12 +58,13 @@ def main():
         assert all(label in link[1] for link, (label, _) in zip(parser.links, expected)), title
     print(f'Rendered navigation verified: {len(order)} pages, {2*(len(order)-1)} directed links; labels and endpoints match.')
     if '--artifacts' in sys.argv:
-        names = ['notes-js', 'timer-js', 'native-todo']
+        version = json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version']
+        names = ['notes-js', 'timer-js', 'native-todo', 'toast-js']
         required = ['assets/logo.png', 'site/logo.svg', 'site/logo-dark.svg']
         required += [f'sdk-bundle/examples/{name}/LICENSE' for name in names]
         required += [f'site/downloads/{name}.zip' for name in names]
-        with zipfile.ZipFile(ROOT/'dist/desktile-devkit-1.0.0-win32-x64.vsix') as vsix, tarfile.open(ROOT/'dist/desktile-devkit-1.0.0.tgz') as npm, zipfile.ZipFile(ROOT/'dist/DeskTile-DevKit-1.0.0-windows-x64.zip') as portable:
-            containers = [(set(vsix.namelist()), 'extension/'), (set(npm.getnames()), 'package/'), (set(portable.namelist()), 'DeskTile-DevKit-1.0.0-windows-x64/')]
+        with zipfile.ZipFile(ROOT/f'dist/desktile-devkit-{version}-win32-x64.vsix') as vsix, tarfile.open(ROOT/f'dist/desktile-devkit-{version}.tgz') as npm, zipfile.ZipFile(ROOT/f'dist/DeskTile-DevKit-{version}-windows-x64.zip') as portable:
+            containers = [(set(vsix.namelist()), 'extension/'), (set(npm.getnames()), 'package/'), (set(portable.namelist()), f'DeskTile-DevKit-{version}-windows-x64/')]
             for files, prefix in containers:
                 for name in required:
                     assert prefix+name in files, prefix+name

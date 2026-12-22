@@ -23,6 +23,7 @@ export interface ProgressOptions {
 }
 export function listRow(options: ListRowOptions): string;
 export function menu(options: MenuOptions): string;
+export function link(options: { id?: string; text: string; prefix?: string; suffix?: string }): string;
 export function listNote(options: { id?: string; text?: string }): string;
 export function choicePolicy(count: number): Readonly<{ opensPicker: boolean; next(selected: number): number }>;
 export function numberStepper(options: NumberStepperOptions): string;

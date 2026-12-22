@@ -33,7 +33,18 @@ struct ReadingApplication {
         if(kind==DT_EVENT_LANGUAGE_CHANGED){shell.destroy();return mount();}
         const auto action=shell.event(dt_ui_event(kind),payload);if(action.result!=DT_OK)return action.result;
         if(action.action==ScaffoldAction::Original)return host.requestExit();if(action.action==ScaffoldAction::Selected)return show(action.index);
-        if((kind==DT_EVENT_VALUE_CHANGED||kind==DT_EVENT_ACTIVATE)&&payload.data&&payload.size==(kind==DT_EVENT_ACTIVATE?sizeof(dt_component_event):sizeof(dt_value_event))){dt_value_event e{};std::memcpy(&e,payload.data,payload.size);if((kind==DT_EVENT_VALUE_CHANGED&&e.target==toggle.handle)||(kind==DT_EVENT_ACTIVATE&&e.target==row.handle)){const uint8_t next=kind==DT_EVENT_ACTIVATE?!large:e.value!=0;const auto saved=host.storageWrite("large-text",{&next,1});if(saved==DT_OK)large=next;result=host.setText(status,DT_PROPERTY_TEXT,saved==DT_OK?"":words->saveError);set(toggle,DT_PROPERTY_CHECKED,large);set(article,DT_PROPERTY_FONT_SIZE,int32_t(large?32:20));return result;}}
+        if(kind==DT_EVENT_VALUE_CHANGED&&payload.data&&payload.size==sizeof(dt_value_event)){
+            dt_value_event e{};
+            std::memcpy(&e,payload.data,sizeof e);
+            if(e.target!=toggle.handle)return DT_OK;
+            const uint8_t next=e.value!=0;
+            const auto saved=host.storageWrite("large-text",{&next,1});
+            if(saved==DT_OK)large=next;
+            result=host.setText(status,DT_PROPERTY_TEXT,saved==DT_OK?"":words->saveError);
+            set(toggle,DT_PROPERTY_CHECKED,large);
+            set(article,DT_PROPERTY_FONT_SIZE,int32_t(large?32:20));
+            return result;
+        }
         return DT_OK;
     }
 };
