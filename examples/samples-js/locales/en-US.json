@@ -1,0 +1,22 @@
+{
+  "title": "DeskTile Samples",
+  "counter": "Counter",
+  "count": "Count once",
+  "reminder": "Send a reminder",
+  "controls": "Add to Control Center",
+  "toast": "Show a message",
+  "reset": "Reset counter",
+  "ready": "Each count is saved automatically.",
+  "failed": "Couldn't complete the action.",
+  "notificationBody": "Tap to return to the counter.",
+  "notificationReason": "Allow reminders from DeskTile Samples.",
+  "centerReason": "Allow access to the counter from Control Center.",
+  "posted": "Reminder sent.",
+  "denied": "Permission wasn't granted.",
+  "authorized": "Add an action in Settings → Personalization → Control center.",
+  "feedback": "Your counter is ready.",
+  "open": "Open",
+  "toastOpened": "Message opened.",
+  "opened": "You're back at the counter.",
+  "counted": "Count added from Control Center."
+}

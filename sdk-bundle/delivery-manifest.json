@@ -1,8 +1,8 @@
 {
   "product": "DeskTile SDK",
   "sdk": "1.1",
-  "devkit": "1.1.0",
-  "toolRevision": 3,
+  "devkit": "1.1.1",
+  "toolRevision": 4,
   "files": [
     {
       "path": "examples/native-todo/assets/application.dti",
@@ -223,6 +223,136 @@
       "path": "examples/notes-js/src/main.js",
       "bytes": 16719,
       "sha256": "560b3fc3bd9374bc4ab162cd0d2b0736b7e34d7e983d6e5fb1a059acfa244dbe"
+    },
+    {
+      "path": "examples/samples-js/assets/application.dti",
+      "bytes": 9228,
+      "sha256": "3d36382be82cea4a9afcd1e4bb9e16b5fcdfb52782a04cb1d4901416dfe381b9"
+    },
+    {
+      "path": "examples/samples-js/assets/tile.dti",
+      "bytes": 9228,
+      "sha256": "3d36382be82cea4a9afcd1e4bb9e16b5fcdfb52782a04cb1d4901416dfe381b9"
+    },
+    {
+      "path": "examples/samples-js/desktile.json",
+      "bytes": 38,
+      "sha256": "ea291285ef9cb419dc747df7c86ce29f04a0c198618aec18c2401680ed9dea49"
+    },
+    {
+      "path": "examples/samples-js/LICENSE",
+      "bytes": 11558,
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+    },
+    {
+      "path": "examples/samples-js/locales/catalog.json",
+      "bytes": 130,
+      "sha256": "a8c233f445019f282e983bdaa92288a240ab6738f224fc2041fe58833339a238"
+    },
+    {
+      "path": "examples/samples-js/locales/en-US.json",
+      "bytes": 840,
+      "sha256": "6474e15faa9ed70833dcfbf9624fe493cdf4279328b3d1349385fc30e8d135a5"
+    },
+    {
+      "path": "examples/samples-js/locales/zh-CN.json",
+      "bytes": 798,
+      "sha256": "45a8f0123d7a32e24692f70ae4aee22a6ba4dc6702230f56f8b0e75c1ee58696"
+    },
+    {
+      "path": "examples/samples-js/locales/zh-HK.json",
+      "bytes": 798,
+      "sha256": "adc099c06d958266b5dbcaaa549d8fac78c581e419b55ef427329772979b75d2"
+    },
+    {
+      "path": "examples/samples-js/manifest.json",
+      "bytes": 1067,
+      "sha256": "911bc9f16c2738df296acc06b2df3eed6b3f4bde59d0e5692514a6d1ea86269d"
+    },
+    {
+      "path": "examples/samples-js/NOTICE",
+      "bytes": 535,
+      "sha256": "e0e71eb1d73053d6f7a9087e0b241ba453a5f525beaadca577557171e42f6137"
+    },
+    {
+      "path": "examples/samples-js/README.md",
+      "bytes": 340,
+      "sha256": "ce2255f10790653517ed321301e9949a8d8eb24fa999ce1b371cb679d7d82daf"
+    },
+    {
+      "path": "examples/samples-js/src/index.html",
+      "bytes": 132,
+      "sha256": "942a8ef920589e48b8d81bfce7ede41f8dc77a0d942f57b28bea3328d58001c6"
+    },
+    {
+      "path": "examples/samples-js/src/main.js",
+      "bytes": 3866,
+      "sha256": "58e0cea307315f055afb46120934572b092fe2307561f3175022f390fb61fc2e"
+    },
+    {
+      "path": "examples/samples-js/ui/components.js",
+      "bytes": 1409,
+      "sha256": "e0a526ea8ee4e54acf5cca2c85b309db3cc5c49cd61567670f1f7cc1e5a6860a"
+    },
+    {
+      "path": "examples/samples-js/ui/framework.js",
+      "bytes": 34868,
+      "sha256": "29ea2418ff143e32da9c9793ada2fdd6fbd8806b137f76494bc9cccc78e2fccb"
+    },
+    {
+      "path": "examples/samples-js/ui/navigation.js",
+      "bytes": 7495,
+      "sha256": "c8343668cc19087326551220eb2999281494b580798592034176470406218992"
+    },
+    {
+      "path": "examples/samples-js/ui/patterns.js",
+      "bytes": 8896,
+      "sha256": "1af18fc0fdad9a401f638b4d5f2528cfd61929c14f926fa5dd41b5a04c60b769"
+    },
+    {
+      "path": "examples/samples-js/ui/scaffold.js",
+      "bytes": 13178,
+      "sha256": "3d525486a8c7f5019ec3d6251fda3a66f33b257979d1a9371dfdced4c95e3c09"
+    },
+    {
+      "path": "examples/samples-native/assets/application.dti",
+      "bytes": 9228,
+      "sha256": "3d36382be82cea4a9afcd1e4bb9e16b5fcdfb52782a04cb1d4901416dfe381b9"
+    },
+    {
+      "path": "examples/samples-native/assets/tile.dti",
+      "bytes": 9228,
+      "sha256": "3d36382be82cea4a9afcd1e4bb9e16b5fcdfb52782a04cb1d4901416dfe381b9"
+    },
+    {
+      "path": "examples/samples-native/desktile.json",
+      "bytes": 37,
+      "sha256": "928c42037b2cb6ab69e7f5ddebb6da30760bd7c3e707d17131a7c8e4dbdc995b"
+    },
+    {
+      "path": "examples/samples-native/LICENSE",
+      "bytes": 11558,
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+    },
+    {
+      "path": "examples/samples-native/manifest.json",
+      "bytes": 1062,
+      "sha256": "6ab8a0392298a672917c37c5fd9faa173d93288c0ebb7a978ab621800494397b"
+    },
+    {
+      "path": "examples/samples-native/NOTICE",
+      "bytes": 535,
+      "sha256": "e0e71eb1d73053d6f7a9087e0b241ba453a5f525beaadca577557171e42f6137"
+    },
+    {
+      "path": "examples/samples-native/README.md",
+      "bytes": 340,
+      "sha256": "ce2255f10790653517ed321301e9949a8d8eb24fa999ce1b371cb679d7d82daf"
+    },
+    {
+      "path": "examples/samples-native/src/main.cpp",
+      "bytes": 9271,
+      "sha256": "a0c11d41c1fa9d22a89188f084fbab3ba79087c5ef6d960014e9a51be14b8fe3"
     },
     {
       "path": "examples/scaffold-js/assets/application.dti",

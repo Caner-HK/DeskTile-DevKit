@@ -23,7 +23,7 @@
 
 `version` 是可读版本，`version_code` 用于比较更新顺序。SDK 的 `minimum` 和 `target` 默认使用 `1.1`；具体新增功能通过能力检测确认。
 
-Tools 3 可构建 SDK 1.0 和 1.1 项目。`minimum` 表示允许运行的最低版本，必须小于或等于 `target`。已有的 1.0 项目可以继续使用原清单。声明[控制中心操作](../services/permissions.md#控制中心)时，请将两项都设为 `1.1`。[下载应用清单 Schema](/api-source/manifest.schema.json)。
+Tools 4 可构建 SDK 1.0 和 1.1 项目。`minimum` 表示允许运行的最低版本，必须小于或等于 `target`。已有的 1.0 项目可以继续使用原清单。声明[控制中心操作](../services/permissions.md#控制中心)时，请将两项都设为 `1.1`。[下载应用清单 Schema](/api-source/manifest.schema.json)。
 
 ## 页面与逻辑
 

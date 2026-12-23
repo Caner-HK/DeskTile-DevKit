@@ -34,7 +34,7 @@ void Preview::appMenuPointer(int kind,int x,int y){
  if(kind==1){if(hit!=appMenuPressed)appMenuPressed=-1;return;}
  if(kind!=2)return;const int selected=appMenuPressed;appMenuPressed=-1;if(selected<0||selected!=hit)return;
  if(selected==100||selected==102){appMenuVisible=false;return;}
- if(selected==101){appMenuVisible=false;check(app->requestExit(),"Exit application");return;}
+ if(selected==101){appMenuVisible=false;back();return;}
  size_t count=0;const auto*items=host.appMenuItems(count,owner);const bool toggle=size_t(selected)<count&&(items[selected].type&DT_APP_MENU_TOGGLE);
  if(host.activateAppMenu(size_t(selected),owner)){appMenuVisible=toggle;route();}
 }
@@ -56,15 +56,30 @@ void Preview::resizePreview(){
  SetWindowPos(window,nullptr,0,0,std::min(int(r.right-r.left),int(m.rcWork.right-m.rcWork.left)),std::min(int(r.bottom-r.top),int(m.rcWork.bottom-m.rcWork.top)),SWP_NOMOVE|SWP_NOZORDER);
  InvalidateRect(window,nullptr,FALSE);
 }
-void Preview::drawStatus(uint16_t ink,uint16_t background){
- char label[16];sprintf_s(label,"%d%%",services.battery);
- const int width=ui::status_bar::textInk(label).w,textX=784-width;
- ui::status_bar::text(canvas,{textX,0,width,32},label,ink);
- const int batteryX=textX-8-ui::status_bar::batteryWidth;
- const auto r=ui::status_bar::batteryBody(batteryX,32);
- canvas.drawRect(r.x,r.y,r.w,r.h,ink,2);canvas.fillRect(r.x+r.w+1,r.y+5,2,7,ink);
- if(services.battery>0)canvas.fillRect(r.x+3,r.y+3,(r.w-6)*services.battery/100,r.h-6,services.battery<=15?ui::theme().danger:ink);
- if(services.wifi){const int x=batteryX-8-24;const auto kind=wifi_icons::signal(services.wifi==1?0:services.wifi-1);const auto b=ui::status_bar::maskBounds({x,0,24,32},kind);wifi_icons::draw(canvas,kind,b.x,b.y,24,ink);}
+void Preview::drawStatus(uint16_t ink,uint16_t){
+ Canvas::UiFontScope systemFont(canvas,false);
+ char clock[24]{},date[32]{};
+ const auto &bar=shell.config;
+ time_t now=time(nullptr);tm local{};
+ settings_extra::clockText(clock,sizeof clock,date,sizeof date,localtime_s(&local,&now)?nullptr:&local,bar.h24,bar.seconds,bar.period);
+ ui::status_bar::timeLabel(canvas,{ui::status_bar::sideInset,0,200,32},clock,ink);
+ int x=ui::status_bar::sideInset+ui::sizedTextWidth(clock,20)+status_notifications::clockGap;
+ if(bar.date&&*date){
+  x+=16-status_notifications::clockGap;
+  ui::status_bar::timeLabel(canvas,{x,0,240,32},date,ink);
+  x+=ui::sizedTextWidth(date,20,canvas.traditionalUiFont())+status_notifications::clockGap;
+ }
+ const NotificationQueue::Item* badges[5]{};
+ auto count=bar.icons?services.notifications.queue.statusItems(badges,bar.limit):0u;
+ for(unsigned i=0;i<count;i++){
+  namespace badge=status_notifications;
+  auto a=shell.lookup(badges[i]->owner);const auto *mask=a&&a->hasMask?a->mask22:badge::glyph(ui_icons::Id::Notifications);
+  const int y=ui::status_bar::notificationTop(mask,badge::size,32);
+  ui::nativeIconMask(canvas,{x,y,badge::size,badge::size},mask,ink);
+  x+=badge::size+badge::gap;
+ }
+ const int signal=services.wifi?int(wifi_icons::signal(services.wifi-1)):-1;
+ ui::status_bar::indicators(canvas,32,true,services.battery,bar.values.saver,bar.values.connected>0,signal,services.wifi>1,ink,ink,!shell.visible&&host.surfaceFullscreen());
 }
 
 class ToolbarToggleProvider final:public IRawElementProviderSimple,public IToggleProvider{
@@ -88,8 +103,10 @@ public:
  HRESULT STDMETHODCALLTYPE get_ToggleState(ToggleState*value)override{if(!value)return E_POINTER;if(!IsWindow(window))return UIA_E_ELEMENTNOTAVAILABLE;*value=SendMessageW(GetDlgItem(GetParent(window),id),BM_GETCHECK,0,0)==BST_CHECKED?ToggleState_On:ToggleState_Off;return S_OK;}
 };
 static LRESULT CALLBACK toolbarToggleProc(HWND w,UINT message,WPARAM a,LPARAM b){
- auto*p=reinterpret_cast<Preview*>(GetWindowLongPtrW(w,GWLP_USERDATA));if(message==WM_NCCREATE){p=static_cast<Preview*>(reinterpret_cast<CREATESTRUCTW*>(b)->lpCreateParams);SetWindowLongPtrW(w,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(p));}
- if(!p)return DefWindowProcW(w,message,a,b);const int id=GetDlgCtrlID(w)-200;
+ // The toolbar survives app relaunches, while its Preview is replaced.
+ auto*p=active;
+ if(!p||GetParent(w)!=p->window)return DefWindowProcW(w,message,a,b);
+ const int id=GetDlgCtrlID(w)-200;
  auto activate=[&]{const auto before=p->controlChecked(id);p->toolbarCommand(id);auto*provider=new ToolbarToggleProvider(w,id);VARIANT previous{},next{};previous.vt=next.vt=VT_I4;previous.lVal=before?ToggleState_On:ToggleState_Off;next.lVal=p->controlChecked(id)?ToggleState_On:ToggleState_Off;UiaRaiseAutomationPropertyChangedEvent(provider,UIA_ToggleToggleStatePropertyId,previous,next);provider->Release();InvalidateRect(w,nullptr,FALSE);};
  if(message==WM_GETOBJECT&&static_cast<LONG>(b)==UiaRootObjectId){auto*provider=new ToolbarToggleProvider(w,id);auto result=UiaReturnRawElementProvider(w,a,b,provider);provider->Release();return result;}
  if(message==WM_PAINT||message==WM_PRINTCLIENT){PAINTSTRUCT paint{};auto dc=message==WM_PRINTCLIENT?(HDC)a:BeginPaint(w,&paint);RECT r;GetClientRect(w,&r);p->paintControl(dc,id,r,GetPropW(w,L"DeskTilePressed")!=nullptr,GetFocus()==w,p->dpi);if(message==WM_PAINT)EndPaint(w,&paint);return 0;}
@@ -263,7 +280,7 @@ bool Preview::applySettings(){
  auto selected=[&](int id){return settingValues[id-301];};
  setTheme(selected(301)==1);int z=selected(302);const double scales[]{1,0.75,1,1.25,1.5,2};fit=z==0;zoom=scales[std::clamp(z,0,5)];
  const sdk::WesternFont fonts[]{sdk::WesternFont::MiSans,sdk::WesternFont::Cabin,sdk::WesternFont::NotoSans,sdk::WesternFont::SourceSerif};native_ui::setWesternFont(fonts[std::clamp(selected(303),0,3)]);
-  check(app->lifecycle(DT_LIFECYCLE_THEME_CHANGED),"Font change");const char*languages[]{"zh-CN","zh-HK","en-US"};setLanguage(languages[std::clamp(settingValues[4],0,2)]);services.wifi=selected(304);services.battery=value;const char*themes[]{"auto","light","dark"},*interfaceLanguages[]{"auto","zh-CN","en"};chrome.mode=themes[std::clamp(settingValues[5],0,2)];chrome.language=interfaceLanguages[std::clamp(settingValues[6],0,2)];chrome.sync();chrome.titleBar(window);SetWindowTextW(window,wide((chrome.chinese?"DeskTile 预览 - ":"DeskTile Preview - ")+name).c_str());layoutToolbar();changed=true;savePreferences();resizePreview();render();return true;
+  if(app)check(app->lifecycle(DT_LIFECYCLE_THEME_CHANGED),"Font change");const char*languages[]{"zh-CN","zh-HK","en-US"};setLanguage(languages[std::clamp(settingValues[4],0,2)]);services.wifi=selected(304);services.battery=value;const char*themes[]{"auto","light","dark"},*interfaceLanguages[]{"auto","zh-CN","en"};chrome.mode=themes[std::clamp(settingValues[5],0,2)];chrome.language=interfaceLanguages[std::clamp(settingValues[6],0,2)];chrome.sync();chrome.titleBar(window);SetWindowTextW(window,wide((chrome.chinese?"DeskTile 预览 - ":"DeskTile Preview - ")+name).c_str());layoutToolbar();changed=true;savePreferences();resizePreview();render();return true;
 }
 static void saveSelectEvidence(Preview*p,const fs::path&path,double scale){
  const double previousDpi=p->dpi;auto previousForm=p->formFont,previousAction=p->actionFont;p->dpi=scale;p->formFont=nullptr;p->actionFont=nullptr;
@@ -312,7 +329,7 @@ bool Preview::desktopScenario(cJSON*step){
  else if(action=="permission"){runtime::NativeSdkHost::PermissionRequestView request;if(!host.nextPermissionRequest(request))throw std::runtime_error("No pending permission request");check(host.resolvePermissionRequest(request.request,num(step,"allow",1)!=0),"Permission response");dt_permission_result_event result;while(host.takePermissionResult(owner,result))send(DT_EVENT_PERMISSION_RESULT,result);}
   else if(action=="status"){services.battery=std::clamp(num(step,"battery",78),0,100);services.wifi=std::clamp(num(step,"wifi",5),0,5);services.charging=num(step,"charging")!=0;changed=true;}
   else if(action=="language"){setLanguage(str(step,"value"));}
- else if(action=="font"){const int id=num(step,"value");if(id==1||id<0||id>4)throw std::runtime_error("Font is not distributed with the preview");native_ui::setWesternFont(sdk::WesternFont(id));check(app->lifecycle(DT_LIFECYCLE_THEME_CHANGED),"Font change");changed=true;}
+ else if(action=="font"){const int id=num(step,"value");if(id==1||id<0||id>4)throw std::runtime_error("Font is not distributed with the preview");native_ui::setWesternFont(sdk::WesternFont(id));if(app)check(app->lifecycle(DT_LIFECYCLE_THEME_CHANGED),"Font change");changed=true;}
  else if(action=="map-pointer"){auto bounds=viewport();const int x=num(step,"x"),y=num(step,"y");const auto point=logicalPoint(bounds.left+int((x+0.5)*(bounds.right-bounds.left)/800.0),bounds.top+int((y+0.5)*(bounds.bottom-bounds.top)/480.0));if(abs(point.x-x)>1||abs(point.y-y)>1)throw std::runtime_error("Scaled pointer mapping mismatch");}
  else return false;return true;
 }

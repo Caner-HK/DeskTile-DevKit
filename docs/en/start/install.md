@@ -9,7 +9,7 @@ DeskTile DevKit targets SDK 1.1. Prepare your development computer before choosi
 
 ## Download DeskTile DevKit
 
-The latest version is available from [GitHub Releases](https://github.com/Caner-HK/DeskTile-DevKit/releases/latest). This guide covers **1.1.0**. Check the version on the release page before installing. Local interactive preview targets **Windows x64**.
+The latest version is available from [GitHub Releases](https://github.com/Caner-HK/DeskTile-DevKit/releases/latest). This guide covers **1.1.1**. Check the version on the release page before installing. Local interactive preview targets **Windows x64**.
 
 | Download | Purpose |
 | --- | --- |
@@ -22,7 +22,7 @@ Choose the VSIX for development in VS Code, or the complete ZIP for standalone t
 
 ## VS Code extension
 
-Choose **Install from VSIX** in VS Code and select `desktile-devkit-1.1.0-win32-x64.vsix`. Open an application folder to display DeskTile DevKit in Explorer. Run **Check Development Environment** before building. The tools panel displays results and provides Python, compiler and dependency setup actions. It also includes package inspection and device installation; see [Development tools](../tools/).
+Choose **Install from VSIX** in VS Code and select `desktile-devkit-1.1.1-win32-x64.vsix`. Open an application folder to display DeskTile DevKit in Explorer. Run **Check Development Environment** before building. The tools panel displays results and provides Python, compiler and dependency setup actions. It also includes package inspection and device installation; see [Development tools](../tools/).
 
 The extension follows the VS Code display language. **Interface language** selects automatic, Simplified Chinese or English for panels and prompts. Reload the window after changing it. Command-palette titles follow VS Code itself.
 
@@ -45,7 +45,7 @@ npm install --global .
 desktile doctor
 ```
 
-You can also run `node bin/desktile.js doctor`. Install a standalone CLI archive with `npm install --global desktile-devkit-1.1.0.tgz`. Updates install a new VSIX or npm package while project sources and device data remain in their own locations.
+You can also run `node bin/desktile.js doctor`. Install a standalone CLI archive with `npm install --global desktile-devkit-1.1.1.tgz`. Updates install a new VSIX or npm package while project sources and device data remain in their own locations.
 
 ## Offline documentation
 

@@ -11,13 +11,14 @@
 
 | 应用 | 实现 | 适合参考 |
 | --- | --- | --- |
+| [DeskTile 示例](samples.md) | JavaScript / Native C++ | 本地存储、通知、Toast、控制中心动作与跨应用预览 |
 | [便签](notes.md) | JavaScript | 编辑器、私有存储、文件导入导出、未保存确认 |
 | [计时器](timer.md) | JavaScript | 时长选择、倒计时、逾时和状态恢复 |
 | [ToDo](todo.md) | Native C++ | 共享待办数据、权限申请、列表与表单、异步请求 |
 
 各应用页面提供源码 ZIP 下载。离线套件的 `sdk-bundle/examples/` 也包含相同代码。解压后用 VS Code 打开应用目录，运行 **DeskTile DevKit: Build Application**，或在目录中执行 `desktile build .`。
 
-三个示例的源码采用 **Apache-2.0**，完整许可见 `LICENSE`，图标的原许可见 `licenses/`。示例保留原应用包名；开发自己的应用时，先修改 `manifest.json` 的 `id`、名称和作者，再构建安装。
+示例源码采用 **Apache-2.0**，完整许可见 `LICENSE`，图标许可随资源分发。基于示例开发自己的应用时，先修改 `manifest.json` 的 `id`、名称和作者，再构建安装。
 
 ## JavaScript 阅读模板
 

@@ -22,6 +22,7 @@
 #include <chrono>
 #include <thread>
 #include <functional>
+#include <array>
 
 static std::wstring wide(const std::string&s){if(s.empty())return {};int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.data(),int(s.size()),nullptr,0);std::wstring out(n,0);MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.data(),int(s.size()),out.data(),n);return out;}
 static std::string utf8(const std::wstring&s){if(s.empty())return {};int n=WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),nullptr,0,nullptr,nullptr);std::string out(n,0);WideCharToMultiByte(CP_UTF8,0,s.data(),int(s.size()),out.data(),n,nullptr,nullptr);return out;}
@@ -97,22 +98,180 @@ struct Services:runtime::SystemServiceProvider{
  const char*systemLocale()const override{return locale.c_str();}
  dt_result localeInfo(const runtime::AppContext&c,dt_locale_info_v1&i)override{i={};i.structure_size=sizeof(i);i.schema=1;i.use_24_hour=1;strcpy_s(i.system_locale,locale.c_str());strcpy_s(i.application_locale,c.locale());return DT_OK;}
 };
+#include <sstream>
+#include "preview_shell.h"
+#include "src/graphics/NavigationRaster.h"
+#include "src/system/ScreenCapture.h"
+#include "src/system/PermissionDialogLayout.h"
+#include "src/system/PermissionText.h"
 struct Preview{
  struct FrameProbe {std::string path;int duration=3500;std::chrono::steady_clock::time_point start;std::vector<double> frames;};
  std::unique_ptr<FrameProbe> frameProbe;
+ enum class DeskSurface { Other, Desktop, Apps };
+ DeskSurface paintedDesk=DeskSurface::Other;
+ NavigationRaster deskNavigation;
+ std::vector<uint16_t> previousDesk,destinationDesk;
+ ui::ListScroll permissionScroll;
+ dt_request_id permissionView=0;
+ Rect permissionPress{};
+
+ bool savePanelScreenshot(const uint16_t* frame,bool expanded){
+  struct Output {
+   std::ofstream stream;
+   size_t write(const void* bytes,size_t count){
+    stream.write(static_cast<const char*>(bytes),std::streamsize(count));
+    return stream?count:0;
+   }
+  };
+  const auto base=sessionRoot.empty()?project:sessionRoot;
+  const auto dir=base/L".desktile/preview-data/system/desktile/user/Pictures/Screenshots";
+  std::error_code error;
+  fs::create_directories(dir,error);
+  if(error)return false;
+  time_t epoch=time(nullptr);tm local{};
+  char stamp[32]{};
+  if(localtime_s(&local,&epoch)||!strftime(stamp,sizeof stamp,"%Y%m%d-%H%M%S",&local))return false;
+  const std::string label=expanded?"ControlCenter":shell.visible?(shell.settingsActive()?"Settings":shell.list?"Apps":"Desktop"):name;
+  for(int attempt=0;attempt<100;++attempt){
+   const auto stem=label+"-"+stamp+(attempt?"-"+std::to_string(attempt):"");
+   const auto path=dir/fs::u8path(stem+".png"),temp=dir/fs::u8path(stem+".png.part");
+   if(fs::exists(path,error)||fs::exists(temp,error))continue;
+   if(error)return false;
+   Output output{std::ofstream(temp,std::ios::binary)};
+   auto image=std::make_unique<capture::Png>();
+   bool saved=output.stream&&image->begin(output);
+   for(int y=0;saved&&y<480;++y)saved=image->row(frame+y*800);
+   if(saved)saved=image->finish(output);
+   output.stream.close();
+   if(saved&&output.stream&&MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_WRITE_THROUGH))return true;
+   fs::remove(temp,error);
+   return false;
+  }
+  return false;
+ }
+
+ void composeDeskNavigation(uint32_t now){
+  const auto surface=!shell.visible||shell.settingsActive()?DeskSurface::Other:
+   shell.list?DeskSurface::Apps:DeskSurface::Desktop;
+  auto *frame=screen.buffer;
+  constexpr int framePixels=800*480;
+  if(deskNavigation.moving()&&deskNavigation.finished(now))deskNavigation.release();
+  if(surface!=paintedDesk&&surface!=DeskSurface::Other&&paintedDesk!=DeskSurface::Other&&
+     previousDesk.size()==framePixels&&!deskNavigation.moving()){
+   const int direction=surface==DeskSurface::Apps?-1:1;
+   deskNavigation.requestDeskSlide(direction);
+   std::array<uint16_t,800*32> cleanBar;
+   cleanBar.fill(canvas.frameColorForDraw(ui::theme().desktop));
+   deskNavigation.captureDeskBar(cleanBar.data(),[](uint16_t *out,const uint16_t *in,int count){
+    desktop::EditTint(PreviewShell::DeskList::pageBrightness).span(out,in,count);
+   });
+   destinationDesk.assign(frame,frame+framePixels);
+   deskNavigation.begin(true);
+   deskNavigation.prepare(destinationDesk.data(),now,true,[&](Rect r,uint16_t *out){
+    std::copy_n(previousDesk.data()+r.y*800,r.h*800,out);
+    return true;
+   });
+  }
+  paintedDesk=surface;
+  if(deskNavigation.moving())deskNavigation.layer(now).copy(frame,0,framePixels);
+  else if(surface!=DeskSurface::Other)previousDesk.assign(frame,frame+framePixels);
+ }
+ bool permissionRequest(runtime::NativeSdkHost::PermissionRequestView &request){
+  return app&&!shell.visible&&host.nextPermissionRequest(request);
+ }
+ const char* permissionLabel(const runtime::NativeSdkHost::PermissionRequestView &request)const{
+  return permission_text::get(request.permission);
+ }
+ permission_dialog::Layout permissionLayout(const runtime::NativeSdkHost::PermissionRequestView &request)const{
+  return permission_dialog::layout(displayName.c_str(),permissionLabel(request),request.reason);
+ }
+ void resolvePermission(dt_request_id request,bool allow){
+  permissionPress={};permissionScroll.stop();permissionView=0;
+  check(host.resolvePermissionRequest(request,allow),"Permission response");
+  dt_permission_result_event result;
+  while(host.takePermissionResult(owner,result))send(DT_EVENT_PERMISSION_RESULT,result);
+  changed=true;
+ }
+ bool permissionPointer(int kind,int x,int y,uint32_t now){
+  runtime::NativeSdkHost::PermissionRequestView request;
+  if(!permissionRequest(request))return false;
+  if(menuMotion.moving())return true;
+  const auto layout=permissionLayout(request);
+  if(kind==0){
+   permissionPress=layout.deny.contains(x,y)?layout.deny:layout.allow.contains(x,y)?layout.allow:Rect{};
+   permissionScroll.down(x,y,now);
+  }else if(kind==1){
+   permissionScroll.move(y,now);
+   if(!permissionPress.contains(x,y))permissionPress={};
+  }else if(kind==2){
+   permissionScroll.up(now);
+   if(permissionPress.contains(x,y)){
+    resolvePermission(request.request,layout.allow.contains(x,y));
+    return true;
+   }
+   permissionPress={};
+  }
+  changed=true;
+  return true;
+ }
+ void paintPermission(){
+  runtime::NativeSdkHost::PermissionRequestView request;
+  if(!permissionRequest(request)){permissionView=0;return;}
+  const auto layout=permissionLayout(request);
+  permissionScroll.bounds(layout.body,layout.contentHeight);
+  if(permissionView!=request.request){
+   permissionView=request.request;permissionScroll.stop();permissionScroll.setOffset(0);
+   permissionPress={};
+  }
+  menuMotion.mark({layout.panel,DialogMotion::Kind::Center,112},screen.buffer,{0,0,800,480});
+  permission_dialog::render(canvas,displayName.c_str(),permissionLabel(request),request.reason,
+   permissionPress.w&&permissionPress.x==layout.deny.x,permissionPress.w&&permissionPress.x==layout.allow.x,{},permissionScroll.offset());
+ }
  preview_chrome::Appearance chrome;
  std::wstring chromeText(const wchar_t*value)const{return chrome.label(value);}
  runtime::NativeSdkHost host;runtime::AppContext context;dt_app_context owner=0;
  PreviewIconResources resources;Storage storage,cache;Services services;
  uint32_t iconAppearanceRevision=0;
  std::unique_ptr<runtime::DynamicAppRunner> app;
- RgbScanout screen;Canvas canvas;std::vector<uint32_t> pixels=std::vector<uint32_t>(800*480);
+ RgbScanout screen;Canvas canvas;PreviewShell shell{canvas};
+ void remember(){
+  if(!app)return;
+  auto *c=host.context(owner);
+  if(c)shell.config.permissions[name]={c->grantedDecisions(),c->deniedDecisions()};
+ }
+ void deliver(const PreviewShell &source){
+  if(source.invoke){
+   const auto &id=source.actionId;
+   check(app->event(DT_EVENT_CONTROL_CENTER,{reinterpret_cast<const uint8_t*>(id.data()),id.size()}),"Control center");
+  }
+  if(source.opened.token){
+   dt_notification_event_v1 ev{};strcpy_s(ev.id,source.opened.id);strcpy_s(ev.data,source.opened.data);
+   send(DT_EVENT_NOTIFICATION,ev);
+  }
+  changed=true;
+ }
+ void home(){
+  if(shell.visible){shell.back();changed=true;return;}
+  host.cancelPointer();appMenuVisible=false;
+  remember();shell.catalogue(services.locale);
+  app->leave();app.reset();
+  services.notifications.queue.collect(GetTickCount());
+  notificationOverlay={};services.toast={};ui::motion::reset();shell.visible=true;changed=true;
+  ui::CanvasComponentTarget::clearImageCache();
+ }
+ void back(){if(deskNavigation.moving())return;if(shell.panel.shown||shell.panel.target){shell.back();changed=true;return;}if(shell.visible){home();return;}
+  runtime::NativeSdkHost::PermissionRequestView request;
+  if(permissionRequest(request)){resolvePermission(request.request,false);return;}
+  const auto result=app->requestExit();
+  if(result==DT_ERR_NOT_SUPPORTED)home();else check(result,"Back");
+ }
+ std::vector<uint32_t> pixels=std::vector<uint32_t>(800*480);
  HWND window=nullptr,keyboardWindow=nullptr,edit=nullptr;bool dark=false,failed=false,scripted=false,changed=true;
  bool bounds=false,performance=false,ticking=false,nativeRuntime=false;int frameLimit=60;uint64_t lastPaint=0,metricsAt=0;uint32_t frameCount=0;double updateMs=0,paintMs=0;std::wstring metrics=L"800 x 480";
  std::chrono::steady_clock::time_point nextFrame{};
  bool appMenuVisible=false,popupOpen=false;int appMenuPressed=-1;std::string displayName;DialogMotion menuMotion;
  preview_notifications::Overlay notificationOverlay;std::string notificationIcon;bool notificationSystemIcon=false;
- bool notificationBlocked(){runtime::NativeSdkHost::PermissionRequestView permission;return canvas.dialogVisible()||appMenuVisible||menuMotion.moving()||keyboardWindow||settingsWindow||popupOpen||services.keyboard||host.nextPermissionRequest(permission);}
+ bool notificationBlocked(){if(shell.panel.shown||shell.tracking)return true;runtime::NativeSdkHost::PermissionRequestView permission;return canvas.dialogVisible()||appMenuVisible||menuMotion.moving()||keyboardWindow||settingsWindow||popupOpen||services.keyboard||host.nextPermissionRequest(permission);}
  void drawNotification(const NotificationQueue::Item&item){
   Canvas::UiFontScope systemFont(canvas,false);ui::notification_banner::background(canvas);
   bool drawn=false;if(!notificationIcon.empty()){ui::CanvasComponentTarget target(canvas,&resources,host.context(owner),false);if(notificationSystemIcon)target.setImageInk(ui::theme().onAccent);drawn=target.image(ui::notification_banner::iconBounds,notificationIcon.c_str());}
@@ -172,7 +331,7 @@ struct Preview{
   for(int id=201;id<=206;++id){auto*control=cJSON_CreateObject();const auto bounds=controlRect(id,width);const auto text=utf8(controlLabel(id));cJSON_AddNumberToObject(control,"id",id);cJSON_AddStringToObject(control,"label",text.c_str());cJSON_AddNumberToObject(control,"width",bounds.right-bounds.left);cJSON_AddNumberToObject(control,"height",bounds.bottom-bounds.top);cJSON_AddItemToArray(controls,control);}
   auto*data=cJSON_Print(geometry.get());std::ofstream(path.wstring()+L".json")<<data;cJSON_free(data);
  }
- uint32_t revision=0;int64_t second=-1;std::string name;fs::path project;
+ uint32_t revision=0;int64_t second=-1;std::string name;fs::path project,sessionRoot;
  void check(dt_result result,const char*operation){if(result!=DT_OK){failed=true;throw std::runtime_error(std::string(operation)+" failed: "+std::to_string(result));}}
  template<class T>void send(dt_ui_event e,const T&v){check(app->event(e,{reinterpret_cast<const uint8_t*>(&v),sizeof(v)}),"Application event");}
  void route(){ui::RoutedUiEvent e;while(host.takeUiEvent(owner,e)){
@@ -182,46 +341,97 @@ struct Preview{
   else if(e.event==DT_EVENT_LANGUAGE_CHANGED)send(e.event,e.language);
   else {dt_component_event v{e.target};send(e.event,v);}
  }}
+ dt_launch_origin launchOrigin=DT_LAUNCH_DESKTOP;
  void start(const fs::path&root,const fs::path&fonts,const std::string&locale,bool light){
-  project=fs::canonical(root);resources.root=project;services.locale=locale;dark=!light;
+  project=fs::canonical(root);resources.root=project;services.locale=locale;dark=!light;if(shell.config.values.appearance!=2)shell.config.values.appearance=int(dark);
   auto manifest=parse(loadFile(project/L"manifest.json"));if(!manifest)throw std::runtime_error("Invalid manifest.json");
   const bool native=!strcmp(str(manifest.get(),"runtime"),"native-module");nativeRuntime=native;if(!native&&strcmp(str(manifest.get(),"runtime"),"javascript"))throw std::runtime_error("Unsupported application runtime");
-  name=str(manifest.get(),"id");auto*names=cJSON_GetObjectItemCaseSensitive(manifest.get(),"name");displayName=cJSON_IsObject(names)?str(names,locale.c_str(),str(names,"en",str(names,"en-US",name.c_str()))):str(manifest.get(),"name",name.c_str());security::PermissionSet declared=0;auto*permissions=cJSON_GetObjectItemCaseSensitive(manifest.get(),"permissions");cJSON *permission=nullptr;cJSON_ArrayForEach(permission,permissions){if(cJSON_IsString(permission)){auto*d=security::definition(permission->valuestring);if(d&&d->manifestDeclarable&&!d->systemOnly)declared|=security::bit(d->permission);}}
+  name=str(manifest.get(),"id");shell.config.recentlyOpened[name]=time(nullptr);auto*names=cJSON_GetObjectItemCaseSensitive(manifest.get(),"name");displayName=cJSON_IsObject(names)?str(names,locale.c_str(),str(names,"en",str(names,"en-US",name.c_str()))):str(manifest.get(),"name",name.c_str());security::PermissionSet declared=0;auto*permissions=cJSON_GetObjectItemCaseSensitive(manifest.get(),"permissions");cJSON *permission=nullptr;cJSON_ArrayForEach(permission,permissions){if(cJSON_IsString(permission)){auto*d=security::definition(permission->valuestring);if(d&&d->manifestDeclarable&&!d->systemOnly)declared|=security::bit(d->permission);}}
   if(!context.configure(name.c_str(),runtime::Trust::Development,declared,0))throw std::runtime_error("Invalid package identity");
-  context.setLaunchOrigin(DT_LAUNCH_DESKTOP);check(host.registerContext(context,owner),"Register application");host.setLocale(owner,locale.c_str(),false);
+  auto decision=shell.config.permissions[name];context.restoreDecisions(decision.first,decision.second);
+  context.setLaunchOrigin(launchOrigin);check(host.registerContext(context,owner),"Register application");host.setLocale(owner,locale.c_str(),false);
   storage.root=project/L".desktile"/L"preview-data"/fs::u8path(name)/L"private";cache.root=storage.root.parent_path()/L"cache";
   resources.storage=&storage;
-  services.bindShared(project/L".desktile"/L"preview-data"/L"system");
+  services.bindShared((sessionRoot.empty()?project:sessionRoot)/L".desktile"/L"preview-data"/L"system");
   host.bindResources(&resources);host.bindPrivateStorage(&storage);host.bindPrivateCache(&cache);host.bindSystemServices(&services);services.notificationHost=&host;
   auto*notification=cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(manifest.get(),"icons"),"notification");notificationIcon=str(notification,"path");notificationSystemIcon=!strcmp(str(notification,"mode"),"system");
   host.bindTextMeasurer([](dt_bytes text,uint16_t size)->int32_t{std::string value(reinterpret_cast<const char*>(text.data),text.size);return ui::sizedTextWidth(value.c_str(),size,false);});
   fontPack=loadFile(fonts);if(fontPack.size()<native_ui::externalCodepointsOffset+native_ui::externalCodepointCount*4)throw std::runtime_error("Incomplete font pack");native_ui::glyphFinder=findGlyph;native_ui::glyphLoader=loadGlyph;
-  ui::setTheme(light,0xff9900);host.setSurfaceViewport({0,32,800,448});host.setTextMeasure([](const char*s,int z){return ui::sizedTextWidth(s,z,false);});canvas.begin(&screen);
+  ui::setTheme(light,shell.config.accent);host.setSurfaceViewport({0,32,800,448});host.setTextMeasure([](const char*s,int z){return ui::sizedTextWidth(s,z,false);});canvas.begin(&screen);
   package::AppManifest m{};auto*entry=cJSON_GetObjectItemCaseSensitive(manifest.get(),"entry");const auto*doc=str(entry,"document",str(entry,"ui"));const auto*script=str(entry,"script");
   if(strlen(doc)>=sizeof(m.document)||strlen(script)>=sizeof(m.entry))throw std::runtime_error("Entry path is too long");strcpy_s(m.document,doc);strcpy_s(m.entry,script);
   if(native)app=std::make_unique<DesktopNativeRunner>(host,owner,project/L".desktile"/L"preview-native"/L"app.dll");else app=std::make_unique<runtime::JavaScriptAppRunner>(host,owner);menuMotion.enable();check(app->enter(m),"Application start");route();render();
  }
- void render(){auto began=std::chrono::steady_clock::now();const bool cachedMenuFrame=menuMotion.moving();ui::motion::clock=uint32_t(host.api()->monotonic_ms(owner));host.setSurfaceViewport(host.surfaceFullscreen()?Rect{0,0,800,480}:Rect{0,32,800,448});canvas.beginFrame({0,0,800,480});if(!cachedMenuFrame){canvas.clear(ui::theme().surface);
-  uint32_t fill=0,ink=0;host.statusBarColors(ui::CanvasComponentTarget::systemTheme(),fill,ink);canvas.fillRect(0,0,800,32,ui::schemeColor(fill));
-  SYSTEMTIME time;GetLocalTime(&time);char clock[16];sprintf_s(clock,"%02u:%02u",time.wHour,time.wMinute);ui::sizedText(canvas,{16,0,120,32},clock,ui::schemeColor(ink),20);
-  drawStatus(ui::schemeColor(ink),ui::schemeColor(fill));
+ void render(){
+  auto began=std::chrono::steady_clock::now();
+  const uint32_t motionNow=uint32_t(host.api()->monotonic_ms(owner));
+  const bool cachedMenuFrame=menuMotion.moving();
+  const bool cachedDeskFrame=deskNavigation.moving()&&!deskNavigation.finished(motionNow);
+  ui::motion::clock=motionNow;
+  host.setSurfaceViewport(host.surfaceFullscreen()?Rect{0,0,800,480}:Rect{0,32,800,448});
+  canvas.beginFrame({0,0,800,480});
+  if(!cachedMenuFrame&&!cachedDeskFrame){canvas.clear(shell.visible?ui::theme().desktop:ui::theme().surface);
+  uint16_t bar=ui::theme().desktop,foreground=ui::theme().primaryText;
+  if(!shell.visible){
+   uint32_t fill=0,ink=0;
+   if(host.statusBarColors(ui::CanvasComponentTarget::systemTheme(),fill,ink)){
+    bar=ui::schemeColor(fill);foreground=ui::schemeColor(ink);
+   }
+  }else if(shell.settingsActive())bar=ui::theme().header;
+  else if(shell.list)foreground=0xffff;
+  canvas.fillRect(0,0,800,32,bar);
+  if(shell.visible&&shell.list&&!shell.settingsActive()){
+   desktop::tintRect(canvas,{0,0,800,32},PreviewShell::DeskList::pageBrightness);
+   if(shell.rows.indexOpen)desktop::tintRect(canvas,{0,0,800,32},PreviewShell::DeskList::indexBrightness);
+  }
+  drawStatus(foreground,bar);
+  if(shell.visible)shell.paint(services.locale);else{
   ui::CanvasComponentTarget target(canvas,&resources,host.context(owner));if(host.renderPresented(target,ui::CanvasComponentTarget::systemTheme(),host.api()->monotonic_ms(owner))!=ui::RenderError::None)throw std::runtime_error("Component rendering failed");
   if(bounds){auto*l=host.presentedLayout();for(size_t i=0;l&&i<l->count();++i){auto*b=l->at(i);const int x=std::max(b->bounds.x,b->clip.x),y=std::max(b->bounds.y,b->clip.y),right=std::min(b->bounds.x+b->bounds.w,b->clip.x+b->clip.w),bottom=std::min(b->bounds.y+b->bounds.h,b->clip.y+b->clip.h);if(right>x&&bottom>y)canvas.drawRect(x,y,right-x,bottom-y,Canvas::rgb(226,0,121));}}
-  }const auto motionNow=uint32_t(host.api()->monotonic_ms(owner));
+  }}
+  composeDeskNavigation(motionNow);
   if(menuMotion.moving())menuMotion.compose(screen.buffer,motionNow);
-  else{menuMotion.begin({0,0,800,480});if(appMenuVisible){menuMotion.mark({{440,0,360,480},DialogMotion::Kind::Right,0},screen.buffer,{0,0,800,480});drawAppMenu();}menuMotion.prepare(screen.buffer,motionNow);}
+  else{
+   menuMotion.begin({0,0,800,480});
+   if(appMenuVisible){menuMotion.mark({{440,0,360,480},DialogMotion::Kind::Right,0},screen.buffer,{0,0,800,480});drawAppMenu();}
+   else if(!keyboardWindow&&!settingsWindow&&!popupOpen)paintPermission();
+   menuMotion.prepare(screen.buffer,motionNow);
+  }
   menuMotion.submitted(motionNow);
   notificationOverlay.step(services.notifications.queue,notificationBlocked(),motionNow);
   services.toast.draw(canvas,motionNow);
   notificationOverlay.compose(screen.buffer,motionNow,[&](const NotificationQueue::Item&item){drawNotification(item);});
+  shell.overlay(services.notifications.queue,services.wifi,services.battery,dark,
+                [&](const uint16_t* frame,bool expanded){return savePanelScreenshot(frame,expanded);});
   if(performance){paintMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-began).count();++frameCount;}
   lastPaint=host.api()->monotonic_ms(owner);ui::motion::presented(uint32_t(lastPaint));
   for(size_t i=0;i<pixels.size();++i){auto p=screen.buffer[i];pixels[i]=((((p>>11)&31)*255/31)<<16)|((((p>>5)&63)*255/63)<<8)|((p&31)*255/31);}
   revision=host.surfaceRevision();changed=cachedMenuFrame;if(window){auto r=viewport();InvalidateRect(window,&r,FALSE);}
  }
- void tick(){if(failed||ticking)return;TickGuard tickGuard(ticking);const auto icons=resources.revision.load();if(iconAppearanceRevision!=icons){iconAppearanceRevision=icons;ui::CanvasComponentTarget::clearImageCache();changed=true;}const auto now=host.api()->monotonic_ms(owner);host.servicePointerRepeat(now);route();auto began=std::chrono::steady_clock::now();check(app->update(now),"Application update");if(performance)updateMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-began).count();route();
+ void tick(){if(failed||ticking)return;TickGuard tickGuard(ticking);
+  if(shell.advance(services.notifications.queue,GetTickCount()))changed=true;
+  if(std::exchange(shell.openAppearance,false)){
+   if(app)home();
+   if(!shell.settingsActive())shell.navigate(PreviewShell::P::Home);
+   shell.navigate(PreviewShell::P::Personal);
+   changed=true;
+  }
+  if(shell.visible){
+   const auto frame=std::chrono::steady_clock::now();
+   nextFrame=frame+std::chrono::milliseconds(1000/std::clamp(frameLimit,1,60));
+   const auto now=GetTickCount();
+   ui::motion::tick(uint32_t(host.api()->monotonic_ms(owner)),[&](Rect){changed=true;});
+   if(notificationOverlay.step(services.notifications.queue,notificationBlocked(),now))changed=true;
+   if(shell.update(now)||deskNavigation.moving()||changed||second!=now/1000){second=now/1000;render();}
+   return;
+  }
+  const auto icons=resources.revision.load();if(iconAppearanceRevision!=icons){iconAppearanceRevision=icons;ui::CanvasComponentTarget::clearImageCache();changed=true;}const auto now=host.api()->monotonic_ms(owner);host.servicePointerRepeat(now);route();auto began=std::chrono::steady_clock::now();check(app->update(now),"Application update");if(performance)updateMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-began).count();route();
   if(frameProbe){const auto elapsed=std::chrono::duration<double,std::milli>(began-frameProbe->start).count();if(elapsed>=frameProbe->duration){if(window)PostMessageW(window,WM_CLOSE,0,0);return;}const bool show=int(elapsed/500)%2==0;if(!menuMotion.moving()&&show!=appMenuVisible)menu();}
   if(services.toast.step(host,uint32_t(now),notificationBlocked()))changed=true;
+  runtime::NativeSdkHost::PermissionRequestView permission;
+  if(permissionRequest(permission)){
+   if(permissionView!=permission.request||permissionScroll.update(uint32_t(now)))changed=true;
+  }else if(permissionView)changed=true;
   services.processData(host);
   services.network.process(host);
   runtime::NativeSdkHost::RequestCompletion complete;while(host.takeRequestCompletion(owner,complete))send(DT_EVENT_REQUEST_COMPLETE,complete.event);
@@ -234,23 +444,78 @@ struct Preview{
   if(performance&&now-metricsAt>=1000){wchar_t text[230],heap[48]{};
    if(!nativeRuntime&&app)swprintf_s(heap,chrome.chinese?L"    JS 上限: %zu KiB":L"    JS limit: %zu KiB",static_cast<runtime::JavaScriptAppRunner*>(app.get())->previewHeapBytes()/1024);
    swprintf_s(text,chrome.chinese?L"主机: %.1f FPS    %s 更新: %.2f ms    绘制: %.2f ms    滚动缓存: %zu KiB%s":L"Host: %.1f FPS    %s update: %.2f ms    Paint: %.2f ms    Scroll cache: %zu KiB%s",frameCount*1000.0/std::max<uint64_t>(1,now-metricsAt),nativeRuntime?L"Native":L"JS",updateMs,paintMs,host.scrollCacheBytes()/1024,heap);metrics=text;frameCount=0;metricsAt=now;if(window){RECT r;GetClientRect(window,&r);r.top=r.bottom-int(28*dpi);InvalidateRect(window,&r,FALSE);}}
-  if(host.takeExitRequest(owner)&&window)PostMessageW(window,WM_CLOSE,0,0);
+  if(host.takeExitRequest(owner)){home();return;}
   const bool panelOpen=keyboardWindow||settingsWindow||popupOpen;
   if(!scripted&&!panelOpen&&services.keyboard)openKeyboard();
   if(!panelOpen&&!keyboardWindow&&services.fileRequest&&(!scripted||services.fileOptions.find("files.pick")==std::string::npos))processFile();
-  if(!scripted&&!panelOpen&&!keyboardWindow){runtime::NativeSdkHost::PermissionRequestView p;if(host.nextPermissionRequest(p)){auto text=chrome.chinese?wide(std::string("允许此本地预览使用 ")+security::definition(p.permission)->name+"？"):wide(std::string("Allow ")+security::definition(p.permission)->name+" in this local preview?");const bool yes=hostMessage(this,window,chromeText(L"Permission request"),text,true)==IDOK;check(host.resolvePermissionRequest(p.request,yes),"Permission response");dt_permission_result_event result;while(host.takePermissionResult(owner,result))send(DT_EVENT_PERMISSION_RESULT,result);}}
  }
- void pointer(int kind,int x,int y){if(services.toast.pointer(kind,x,y,uint32_t(host.api()->monotonic_ms(owner)))){host.cancelPointer();changed=true;tick();return;}if(notificationOverlay.pointer(services.notifications.queue,kind,x,y,uint32_t(host.api()->monotonic_ms(owner)),notificationBlocked(),[&](const NotificationQueue::Item&item){dt_notification_event_v1 event{};strcpy_s(event.id,item.id);strcpy_s(event.data,item.data);send(DT_EVENT_NOTIFICATION,event);})){host.cancelPointer();changed=true;tick();return;}if(keyboardWindow||settingsWindow||popupOpen||menuMotion.moving())return;if(appMenuVisible){appMenuPointer(kind,x,y);changed=true;tick();return;}if(kind==0)host.pointerDown(x,y);if(kind==1)host.pointerMove(x,y);if(kind==2)host.pointerUp(x,y);route();changed=true;tick();}
+ void pointer(int kind,int x,int y){
+  if(deskNavigation.moving())return;
+  if(!appMenuVisible&&!keyboardWindow&&!settingsWindow&&!popupOpen&&
+     permissionPointer(kind,x,y,uint32_t(host.api()->monotonic_ms(owner)))){host.cancelPointer();tick();return;}
+  const int appearance=shell.config.values.appearance;
+  if(app&&notificationOverlay.pointer(services.notifications.queue,kind,x,y,
+      uint32_t(host.api()->monotonic_ms(owner)),notificationBlocked(),
+      [&](const NotificationQueue::Item&item){
+       dt_notification_event_v1 event{};strcpy_s(event.id,item.id);strcpy_s(event.data,item.data);
+       send(DT_EVENT_NOTIFICATION,event);
+      },[&]{
+       if(host.controlCenterBlocked())return;
+       auto &q=services.notifications.queue;auto now=GetTickCount();
+       q.collect(now);shell.gather(q);shell.panel.settle(controls::full,now);
+      })){
+   host.cancelPointer();changed=true;tick();return;
+  }
+  if(!keyboardWindow&&!settingsWindow&&!popupOpen&&!appMenuVisible&&!menuMotion.moving()&&
+     shell.panelInput(kind,x,y,services.notifications.queue,services.wifi,!shell.visible&&(host.controlCenterBlocked()||canvas.dialogVisible()))){
+   if(appearance!=shell.config.values.appearance){
+    SYSTEMTIME t;GetLocalTime(&t);
+    setTheme(shell.config.values.appearance==2?(t.wHour>=22||t.wHour<7):shell.config.values.appearance==1);
+   }
+   changed=true;tick();return;
+  }
+  if(shell.visible){
+   auto accent=shell.config.accent;
+   shell.pointer(kind,x,y,GetTickCount());
+   if(!shell.language.empty())setLanguage(std::exchange(shell.language,{}));
+   if(appearance!=shell.config.values.appearance||accent!=shell.config.accent){
+    SYSTEMTIME local{};GetLocalTime(&local);
+    auto mode=shell.config.values.appearance;
+    setTheme(mode==2?(local.wHour>=22||local.wHour<7):mode==1);
+   }
+   changed=true;tick();return;}if(services.toast.pointer(kind,x,y,uint32_t(host.api()->monotonic_ms(owner)))){host.cancelPointer();changed=true;tick();return;}
+  if(keyboardWindow||settingsWindow||popupOpen||menuMotion.moving())return;if(appMenuVisible){appMenuPointer(kind,x,y);changed=true;tick();return;}if(kind==0)host.pointerDown(x,y);if(kind==1)host.pointerMove(x,y);if(kind==2)host.pointerUp(x,y);route();changed=true;tick();}
  void releasePointer(int x,int y,const std::function<void()>&releaseCapture){pointer(2,x,y);releaseCapture();}
- void wheel(int x,int y,int delta){if(appMenuVisible||menuMotion.moving()||popupOpen||keyboardWindow||settingsWindow)return;auto*l=host.presentedLayout();if(!l)return;auto h=l->scrollAncestor(x,y);if(h){host.viewScrollTo(h,std::max(0,host.viewScrollOffset(h)-delta));changed=true;tick();}}
+ void wheel(int x,int y,int delta){
+  if(deskNavigation.moving()||menuMotion.moving())return;
+  if(shell.panel.shown||shell.panel.target){
+   if(shell.panel.shown==controls::full&&y>=controls::head+controls::noticesTop&&y<controls::full-controls::grip){
+    shell.scroller.begin(shell.offset,GetTickCount());
+    shell.offset=std::clamp(shell.offset-delta,0,shell.notices.limit());
+    changed=true;tick();
+   }
+   return;
+  }
+  runtime::NativeSdkHost::PermissionRequestView request;
+  if(permissionRequest(request)){
+   if(permissionLayout(request).body.contains(x,y)){permissionScroll.setOffset(permissionScroll.offset()-delta);changed=true;tick();}
+   return;
+  }
+  if(shell.visible){shell.wheel(delta);changed=true;return;}
+  if(appMenuVisible||popupOpen||keyboardWindow||settingsWindow)return;
+  auto *layout=host.presentedLayout();
+  if(!layout)return;
+  auto target=layout->scrollAncestor(x,y);
+  if(target){host.viewScrollTo(target,std::max(0,host.viewScrollOffset(target)-delta));changed=true;tick();}
+ }
  void keyboardReply(const std::string&text,bool accepted){auto id=services.keyboard;services.keyboard=0;services.keyboardOptions.clear();check(host.completeRequest(owner,id,accepted?DT_OK:DT_ERR_CANCELLED,text.data(),text.size()),"Keyboard completion");changed=true;}
  void openKeyboard();
  void drawStatus(uint16_t ink,uint16_t background);
- void setTheme(bool value){dark=value;ui::setTheme(!dark,0xff9900);check(app->lifecycle(DT_LIFECYCLE_THEME_CHANGED),"Theme change");changed=true;refreshControls();}
+ void setTheme(bool value){dark=value;if(shell.config.values.appearance!=2)shell.config.values.appearance=int(dark);ui::setTheme(!dark,shell.config.accent);if(app)check(app->lifecycle(DT_LIFECYCLE_THEME_CHANGED),"Theme change");changed=true;refreshControls();}
  void setLanguage(const std::string&value){
   if(value!="zh-CN"&&value!="zh-HK"&&value!="en-US")throw std::runtime_error("Unsupported preview language");
   if(services.locale==value)return;
-  services.locale=value;host.cancelPointer();ui::motion::reset();host.refreshSystemLocale();route();
+  services.locale=value;shell.arrangeList(value);shell.catalogue(value);if(shell.visible){changed=true;return;}host.cancelPointer();ui::motion::reset();host.refreshSystemLocale();route();
   auto manifest=parse(loadFile(project/L"manifest.json"));auto*names=cJSON_GetObjectItemCaseSensitive(manifest.get(),"name");
   displayName=cJSON_IsObject(names)?str(names,value.c_str(),str(names,"en",str(names,"en-US",name.c_str()))):str(manifest.get(),"name",name.c_str());
   changed=true;
@@ -259,7 +524,7 @@ struct Preview{
   WNDCLASSW toggle{};toggle.lpfnWndProc=toolbarToggleProc;toggle.hInstance=GetModuleHandleW(nullptr);toggle.lpszClassName=L"DeskTilePreviewCheckbox";toggle.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassW(&toggle);
   for(int id=201;id<=206;++id){auto r=controlRect(id);const auto label=controlLabel(id);if(id==202||id==203){
    CreateWindowW(L"BUTTON",label.c_str(),WS_CHILD|BS_AUTOCHECKBOX,0,0,0,0,window,(HMENU)(INT_PTR)id,GetModuleHandleW(nullptr),nullptr);
-   CreateWindowW(toggle.lpszClassName,label.c_str(),WS_CHILD|WS_VISIBLE|WS_TABSTOP,int(r.left*dpi),int(r.top*dpi),int((r.right-r.left)*dpi),int((r.bottom-r.top)*dpi),window,(HMENU)(INT_PTR)(id+200),GetModuleHandleW(nullptr),this);
+   CreateWindowW(toggle.lpszClassName,label.c_str(),WS_CHILD|WS_VISIBLE|WS_TABSTOP,int(r.left*dpi),int(r.top*dpi),int((r.right-r.left)*dpi),int((r.bottom-r.top)*dpi),window,(HMENU)(INT_PTR)(id+200),GetModuleHandleW(nullptr),nullptr);
   }else{auto h=CreateWindowW(L"BUTTON",label.c_str(),WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,int(r.left*dpi),int(r.top*dpi),int((r.right-r.left)*dpi),int((r.bottom-r.top)*dpi),window,(HMENU)(INT_PTR)id,GetModuleHandleW(nullptr),nullptr);auto original=SetWindowLongPtrW(h,GWLP_WNDPROC,(LONG_PTR)flatControlProc);SetPropW(h,L"DeskTileOriginalProc",(HANDLE)original);}
   }
   refreshControls();
@@ -269,7 +534,7 @@ struct Preview{
   if(id==202){bounds=!bounds;changed=true;}if(id==203){performance=!performance;metrics=L"800 x 480";metricsAt=host.api()->monotonic_ms(owner);frameCount=0;changed=true;}if(id==205)menu(true);if(id==206)openSettings();if(id>=201&&id<=204&&!scripted)savePreferences();refreshControls();tick();
  }
 
- void menu(bool anchored=false){if(keyboardWindow||settingsWindow||popupOpen||menuMotion.moving())return;host.cancelPointer();appMenuVisible=!appMenuVisible;appMenuPressed=-1;changed=true;render();}
+ void menu(bool anchored=false){if(shell.visible)return;if(keyboardWindow||settingsWindow||popupOpen||menuMotion.moving())return;host.cancelPointer();appMenuVisible=!appMenuVisible;appMenuPressed=-1;changed=true;render();}
  void save(const fs::path&base){render();std::ofstream f(base.wstring()+L".rgb565",std::ios::binary);f.write(reinterpret_cast<char*>(screen.buffer),sizeof(screen.buffer));Json dump(cJSON_CreateArray(),cJSON_Delete);auto*l=host.presentedLayout();for(size_t i=0;l&&i<l->count();++i){auto*b=l->at(i);Json row(cJSON_CreateObject(),cJSON_Delete);cJSON_AddNumberToObject(row.get(),"handle",b->handle);cJSON_AddNumberToObject(row.get(),"x",b->bounds.x);cJSON_AddNumberToObject(row.get(),"y",b->bounds.y);cJSON_AddNumberToObject(row.get(),"width",b->bounds.w);cJSON_AddNumberToObject(row.get(),"height",b->bounds.h);ui::ComponentTree::PropertyView v{};if(host.components()->property(owner,b->handle,DT_PROPERTY_TEXT,v)){auto s=std::string(reinterpret_cast<const char*>(v.value.data),v.value.size);cJSON_AddStringToObject(row.get(),"text",s.c_str());}cJSON_AddItemToArray(dump.get(),row.release());}char*json=cJSON_Print(dump.get());std::ofstream(base.wstring()+L".json")<<json;cJSON_free(json);}
  ~Preview(){if(app)app->leave();if(owner)host.unregisterContext(owner);if(chromeFont)DeleteObject(chromeFont);if(selectChromeFont)DeleteObject(selectChromeFont);if(formFont)DeleteObject(formFont);if(actionFont)DeleteObject(actionFont);native_ui::glyphFinder=nullptr;native_ui::glyphLoader=nullptr;}
 };
@@ -300,10 +565,15 @@ static LRESULT CALLBACK windowProc(HWND w,UINT msg,WPARAM a,LPARAM b){
  case WM_LBUTTONDOWN:{POINT q{GET_X_LPARAM(b),GET_Y_LPARAM(b)};auto r=p->viewport();if(PtInRect(&r,q)){SetCapture(w);auto point=p->logicalPoint(q.x,q.y);p->pointer(0,point.x,point.y);}return 0;}
  case WM_MOUSEMOVE:if(GetCapture()==w&&(a&MK_LBUTTON)){auto point=p->logicalPoint(GET_X_LPARAM(b),GET_Y_LPARAM(b));p->pointer(1,point.x,point.y);}return 0;
  case WM_LBUTTONUP:if(GetCapture()==w){auto point=p->logicalPoint(GET_X_LPARAM(b),GET_Y_LPARAM(b));p->releasePointer(point.x,point.y,[]{ReleaseCapture();});}return 0;
- case WM_CAPTURECHANGED:p->host.cancelPointer();p->appMenuPressed=-1;p->changed=true;return 0;
+ case WM_CAPTURECHANGED:
+  p->host.cancelPointer();
+  if(p->shell.tracking)p->shell.panelInput(3,0,0,p->services.notifications.queue,p->services.wifi,false);
+  if(p->shell.pressed)p->shell.cancelPointer();
+  p->permissionPress={};p->permissionScroll.stop();
+  p->appMenuPressed=-1;p->changed=true;return 0;
  case WM_MOUSEWHEEL:{POINT q{GET_X_LPARAM(b),GET_Y_LPARAM(b)};ScreenToClient(w,&q);auto r=p->viewport();if(PtInRect(&r,q)){q=p->logicalPoint(q.x,q.y);p->wheel(q.x,q.y,GET_WHEEL_DELTA_WPARAM(a)/3);}return 0;}
  case WM_RBUTTONUP:p->menu();return 0;
- case WM_KEYDOWN:if(a==VK_ESCAPE){if(p->appMenuVisible)p->menu();else p->check(p->app->requestExit(),"Back");p->changed=true;}if(a==VK_F10)p->menu();return 0;
+ case WM_KEYDOWN:if(a==VK_ESCAPE){if(p->appMenuVisible)p->menu();else p->back();p->changed=true;}if(a==VK_F10)p->menu();return 0;
  case WM_PAINT:{
   PAINTSTRUCT paint;auto target=BeginPaint(w,&paint);
   RECT client;GetClientRect(w,&client);if(client.right<=0||client.bottom<=0){EndPaint(w,&paint);return 0;}auto dc=CreateCompatibleDC(target);auto bitmap=CreateCompatibleBitmap(target,client.right,client.bottom);auto original=SelectObject(dc,bitmap);
@@ -313,7 +583,9 @@ static LRESULT CALLBACK windowProc(HWND w,UINT msg,WPARAM a,LPARAM b){
   BitBlt(target,paint.rcPaint.left,paint.rcPaint.top,paint.rcPaint.right-paint.rcPaint.left,paint.rcPaint.bottom-paint.rcPaint.top,dc,paint.rcPaint.left,paint.rcPaint.top,SRCCOPY);SelectObject(dc,original);DeleteObject(bitmap);DeleteDC(dc);EndPaint(w,&paint);
   if(p->frameProbe&&p->menuMotion.moving())p->frameProbe->frames.push_back(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-p->frameProbe->start).count());return 0;
  }
- case WM_CLOSE:DestroyWindow(w);return 0;
+ case WM_CLOSE:
+  if(p->shell.grid.editing()){p->shell.grid.finish();p->shell.persist();}
+  DestroyWindow(w);return 0;
  case WM_DESTROY:KillTimer(w,1);PostQuitMessage(0);return 0;
  }}catch(const std::exception&e){p->failed=true;KillTimer(w,1);hostMessage(p,w,p->chromeText(L"Preview error"),wide(e.what()));}
  return DefWindowProcW(w,msg,a,b);
@@ -325,10 +597,52 @@ int wmain(int argc,wchar_t**argv){try{
  const auto locale=argc>3&&wcscmp(argv[3],L"auto")?utf8(argv[3]):preview->services.locale;
  const bool light=argc>4&&wcscmp(argv[4],L"auto")?wcscmp(argv[4],L"dark")!=0:!preview->dark;
  preview->start(argv[1],argv[2],locale,light);
- if(argc>6&&!wcscmp(argv[5],L"--frame-probe")){preview->frameProbe=std::make_unique<Preview::FrameProbe>();preview->frameProbe->path=utf8(argv[6]);if(argc>7)preview->frameLimit=_wtoi(argv[7]);} if(argc>5&&!preview->frameProbe){auto scenario=parse(loadFile(argv[5]));if(!cJSON_IsArray(scenario.get()))throw std::runtime_error("Scenario must be an array");cJSON*s=nullptr;cJSON_ArrayForEach(s,scenario.get()){std::string action=str(s,"action");int x=num(s,"x"),y=num(s,"y");if(preview->desktopScenario(s)){}else if(action=="tap"){preview->pointer(0,x,y);std::this_thread::sleep_for(std::chrono::milliseconds(40));preview->releasePointer(x,y,[&]{preview->host.cancelPointer();});}else if(action=="down")preview->pointer(0,x,y);else if(action=="move")preview->pointer(1,x,y);else if(action=="up")preview->pointer(2,x,y);else if(action=="wheel")preview->wheel(x,y,num(s,"delta"));else if(action=="text"){if(!preview->services.keyboard)throw std::runtime_error("No pending keyboard input");preview->keyboardReply(str(s,"text"),true);}else if(action=="back")preview->check(preview->app->requestExit(),"Back");else if(action=="theme"){preview->setTheme(!strcmp(str(s,"value"),"dark"));}else if(action=="bounds"){preview->bounds=num(s,"value")!=0;preview->changed=true;}else if(action=="chrome"){preview->render();preview->saveChrome(fs::u8path(str(s,"path")));}else if(action=="tool")preview->toolbarCommand(num(s,"id"));else if(action=="save")preview->save(fs::u8path(str(s,"path")));else if(action=="menu"){preview->host.activateAppMenu(num(s,"index"),preview->owner);preview->route();}else if(action!="wait")throw std::runtime_error("Unknown scenario action");const auto until=GetTickCount64()+num(s,"ms",32);do{preview->tick();std::this_thread::sleep_for(std::chrono::milliseconds(16));}while(GetTickCount64()<until);}std::cout<<"Interactive scenario completed\n";return 0;}
+ const auto primary=preview->project;
+ preview->shell.init(primary,locale);preview->shell.catalogue(locale);
+ auto activate=[&](){
+  auto &old=*preview;
+  if(old.shell.launch.empty())return;
+  auto path=std::exchange(old.shell.launch,fs::path{});
+  if(old.app&&path==old.project){
+   old.deliver(old.shell);old.shell.invoke=false;old.shell.opened={};return;
+  }
+  if(old.app)old.home();
+  auto next=std::make_unique<Preview>();
+  next->sessionRoot=primary;
+  next->shell.config=old.shell.config;next->shell.actions=old.shell.actions;
+  next->services.notifications.queue=old.services.notifications.queue;
+  next->scripted=old.scripted;
+  next->launchOrigin=old.shell.opened.token?DT_LAUNCH_NOTIFICATION:
+   old.shell.invoke?DT_LAUNCH_OTHER:old.shell.settingsActive()?DT_LAUNCH_SETTINGS:DT_LAUNCH_DESKTOP;
+  auto family=native_ui::currentWesternFont;
+  next->loadPreferences();
+  native_ui::setWesternFont(family);
+  next->services.wifi=old.services.wifi;next->services.charging=old.services.charging;
+  next->services.battery=old.services.battery;
+  next->shell.init(primary,old.services.locale);next->shell.catalogue(old.services.locale);
+  next->shell.list=old.shell.list;next->shell.scroll=old.shell.scroll;
+  next->shell.rows.scroll=old.shell.rows.scroll;
+  next->shell.page=old.shell.page;next->shell.history=old.shell.history;
+  next->shell.selectedApp=old.shell.selectedApp;next->shell.selectedPermission=old.shell.selectedPermission;
+  next->shell.setOffset(old.shell.settingOffset);
+  next->bounds=old.bounds;next->performance=old.performance;next->frameLimit=old.frameLimit;
+  next->dpi=old.dpi;next->zoom=old.zoom;next->fit=old.fit;
+  next->start(path,argv[2],old.services.locale,!old.dark);next->deliver(old.shell);
+  next->window=old.window;
+  std::swap(next->chromeFont,old.chromeFont);std::swap(next->selectChromeFont,old.selectChromeFont);
+  std::swap(next->actionFont,old.actionFont);std::swap(next->formFont,old.formFont);
+  next->themeControl=old.themeControl;next->rateControl=old.rateControl;
+  next->boundsControl=old.boundsControl;next->performanceControl=old.performanceControl;
+  next->frameProbe=std::move(old.frameProbe);
+  preview=std::move(next);active=preview.get();
+  native_ui::glyphFinder=findGlyph;native_ui::glyphLoader=loadGlyph;
+  preview->changed=true;
+  if(preview->window){preview->refreshControls();InvalidateRect(preview->window,nullptr,FALSE);}
+ };
+ if(argc>6&&!wcscmp(argv[5],L"--frame-probe")){preview->frameProbe=std::make_unique<Preview::FrameProbe>();preview->frameProbe->path=utf8(argv[6]);if(argc>7)preview->frameLimit=_wtoi(argv[7]);} if(argc>5&&!preview->frameProbe){auto scenario=parse(loadFile(argv[5]));if(!cJSON_IsArray(scenario.get()))throw std::runtime_error("Scenario must be an array");cJSON*s=nullptr;cJSON_ArrayForEach(s,scenario.get()){std::string action=str(s,"action");int x=num(s,"x"),y=num(s,"y");if(preview->desktopScenario(s)){}else if(action=="tap"){preview->pointer(0,x,y);std::this_thread::sleep_for(std::chrono::milliseconds(40));preview->releasePointer(x,y,[&]{preview->host.cancelPointer();});}else if(action=="down")preview->pointer(0,x,y);else if(action=="move")preview->pointer(1,x,y);else if(action=="up")preview->pointer(2,x,y);else if(action=="wheel")preview->wheel(x,y,num(s,"delta"));else if(action=="text"){if(!preview->services.keyboard)throw std::runtime_error("No pending keyboard input");preview->keyboardReply(str(s,"text"),true);}else if(action=="back")preview->back();else if(action=="home")preview->home();else if(action=="theme"){preview->setTheme(!strcmp(str(s,"value"),"dark"));}else if(action=="bounds"){preview->bounds=num(s,"value")!=0;preview->changed=true;}else if(action=="chrome"){preview->render();preview->saveChrome(fs::u8path(str(s,"path")));}else if(action=="tool")preview->toolbarCommand(num(s,"id"));else if(action=="save")preview->save(fs::u8path(str(s,"path")));else if(action=="menu"){preview->host.activateAppMenu(num(s,"index"),preview->owner);preview->route();}else if(action!="wait")throw std::runtime_error("Unknown scenario action");const auto until=GetTickCount64()+num(s,"ms",32);do{activate();preview->tick();std::this_thread::sleep_for(std::chrono::milliseconds(16));}while(GetTickCount64()<until);}std::cout<<"Interactive scenario completed\n";return 0;}
  SetProcessDPIAware();HDC desktop=GetDC(nullptr);preview->dpi=GetDeviceCaps(desktop,LOGPIXELSX)/96.0;ReleaseDC(nullptr,desktop);
  WNDCLASSW c{};c.lpfnWndProc=windowProc;c.hInstance=GetModuleHandleW(nullptr);c.lpszClassName=L"DeskTileLocalPreview";c.hIcon=LoadIconW(c.hInstance,MAKEINTRESOURCEW(1));c.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassW(&c);
  DWORD style=WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN;preview->window=CreateWindowW(c.lpszClassName,wide((preview->chrome.chinese?"DeskTile 预览 - ":"DeskTile Preview - ")+preview->name).c_str(),style,CW_USEDEFAULT,CW_USEDEFAULT,1000,720,nullptr,nullptr,c.hInstance,nullptr);if(!preview->window)throw std::runtime_error("Cannot create preview window");preview->chrome.titleBar(preview->window);preview->resizePreview();preview->toolbar();if(preview->frameProbe)preview->frameProbe->start=std::chrono::steady_clock::now();ShowWindow(preview->window,preview->frameProbe?SW_SHOWNOACTIVATE:SW_SHOW);SetTimer(preview->window,1,50,nullptr);
- std::cout<<"Local application running. Use Settings for fonts, zoom and simulated status; Esc to go back.\n"<<std::flush;FrameWake wake;MSG msg;bool running=true;while(running){unsigned messages=0;while(messages++<128&&PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;break;}if(preview->keyboardWindow&&IsDialogMessageW(preview->keyboardWindow,&msg))continue;if(preview->settingsWindow&&IsDialogMessageW(preview->settingsWindow,&msg))continue;TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;if(preview->failed){DestroyWindow(preview->window);break;}if(std::chrono::steady_clock::now()>=preview->nextFrame)preview->tick();UpdateWindow(preview->window);wake.wait(preview->nextFrame);}if(preview->frameProbe){Json data(cJSON_CreateArray(),cJSON_Delete);for(auto value:preview->frameProbe->frames)cJSON_AddItemToArray(data.get(),cJSON_CreateNumber(value));char*text=cJSON_PrintUnformatted(data.get());std::ofstream(fs::u8path(preview->frameProbe->path))<<text;cJSON_free(text);}return preview->failed?1:0;
+ std::cout<<"Local application running. Use Settings for fonts, zoom and simulated status; Esc to go back.\n"<<std::flush;FrameWake wake;MSG msg;bool running=true;while(running){unsigned messages=0;while(messages++<128&&PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;break;}if(preview->keyboardWindow&&IsDialogMessageW(preview->keyboardWindow,&msg))continue;if(preview->settingsWindow&&IsDialogMessageW(preview->settingsWindow,&msg))continue;TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;activate();if(preview->failed){DestroyWindow(preview->window);break;}if(std::chrono::steady_clock::now()>=preview->nextFrame)preview->tick();UpdateWindow(preview->window);wake.wait(preview->nextFrame);}if(preview->frameProbe){Json data(cJSON_CreateArray(),cJSON_Delete);for(auto value:preview->frameProbe->frames)cJSON_AddItemToArray(data.get(),cJSON_CreateNumber(value));char*text=cJSON_PrintUnformatted(data.get());std::ofstream(fs::u8path(preview->frameProbe->path))<<text;cJSON_free(text);}return preview->failed?1:0;
  }catch(const std::exception&e){std::cerr<<e.what()<<"\n";return 1;}}
 

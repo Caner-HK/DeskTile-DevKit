@@ -1,0 +1,22 @@
+{
+  "title": "DeskTile 示例",
+  "counter": "计数器",
+  "count": "计数一次",
+  "reminder": "发送提醒",
+  "controls": "添加到控制中心",
+  "toast": "显示提示",
+  "reset": "重置计数",
+  "ready": "计数会自动保存。",
+  "failed": "暂时无法完成操作。",
+  "notificationBody": "轻触返回计数器。",
+  "notificationReason": "允许 DeskTile 示例发送提醒。",
+  "centerReason": "允许从控制中心打开计数器。",
+  "posted": "提醒已发送。",
+  "denied": "尚未授权。",
+  "authorized": "在「设置 → 个性化 → 控制中心」添加操作。",
+  "feedback": "计数器已就绪。",
+  "open": "打开",
+  "toastOpened": "已打开提示。",
+  "opened": "已返回计数器。",
+  "counted": "已从控制中心添加计数。"
+}

@@ -9,7 +9,7 @@ DeskTile DevKit 使用 SDK 1.1。先准备开发电脑，再选择应用类型�
 
 ## 下载 DeskTile DevKit
 
-最新版本发布在 [GitHub Releases](https://github.com/Caner-HK/DeskTile-DevKit/releases/latest)。本指南适用于 **1.1.0**，安装前请核对发布页上的版本，本地交互预览面向 **Windows x64**。
+最新版本发布在 [GitHub Releases](https://github.com/Caner-HK/DeskTile-DevKit/releases/latest)。本指南适用于 **1.1.1**，安装前请核对发布页上的版本，本地交互预览面向 **Windows x64**。
 
 | 下载 | 用途 |
 | --- | --- |
@@ -22,7 +22,7 @@ DeskTile DevKit 使用 SDK 1.1。先准备开发电脑，再选择应用类型�
 
 ## 安装插件
 
-在 VS Code 的扩展菜单中选择“从 VSIX 安装”，选择随开发套件提供的 `desktile-devkit-1.1.0-win32-x64.vsix`。安装后打开命令面板，输入 `DeskTile DevKit`。
+在 VS Code 的扩展菜单中选择“从 VSIX 安装”，选择随开发套件提供的 `desktile-devkit-1.1.1-win32-x64.vsix`。安装后打开命令面板，输入 `DeskTile DevKit`。
 
 打开一个应用文件夹后，资源管理器中会出现 DeskTile DevKit 面板。首次构建前执行“Check Development Environment”，在工具面板查看检查结果，并通过按钮配置编译器、Python 和依赖。面板也提供安装包检查及设备安装，详见[开发工具](../tools/)。
 
@@ -49,7 +49,7 @@ desktile doctor
 
 也可以直接执行 `node bin/desktile.js doctor`。插件和命令行使用相同的构建器与包格式。
 
-独立 CLI 包使用 `npm install --global desktile-devkit-1.1.0.tgz` 安装。更新时安装新版本 VSIX 或 npm 包；项目源码和设备数据由各自目录保存。
+独立 CLI 包使用 `npm install --global desktile-devkit-1.1.1.tgz` 安装。更新时安装新版本 VSIX 或 npm 包；项目源码和设备数据由各自目录保存。
 
 ## 文档源码
 

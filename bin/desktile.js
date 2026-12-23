@@ -9,7 +9,7 @@ const HELP=`${VERSION}
   desktile new directory --id com.example.app --name "My app" --author "Author" [--kind javascript|native]
   desktile build [directory] [--output file.dtapp] [--compiler executable] [--signing-key file]
   desktile check file.dtapp
-  desktile preview [directory] [--locale zh-HK|zh-CN|en-US] [--theme light|dark]
+  desktile preview [directory] [--with-project directory]... [--locale zh-HK|zh-CN|en-US] [--theme light|dark]
   desktile screenshot [directory] [--page src/index.html] [--output directory]
   desktile icon [directory] --source image.png --purpose application|tile|notification --mode system|custom [--padding 8] [--apply]
   desktile image [directory] --source picture.png --output assets/picture.dti [--width 320] [--height 240] [--mode custom|system] [--replace]
@@ -27,7 +27,15 @@ const HELP=`${VERSION}
 async function main(argv){
  const command=argv.shift(),o={},pos=[];
  const values=new Set(['sdk','python','id','name','author','kind','output','compiler','signing-key','sd','port','seconds','page','log-file','locale','theme','source','purpose','mode','padding','width','height','host','user']);
- for(let i=0;i<argv.length;i++){const a=argv[i];if(!a.startsWith('--')){pos.push(a);continue;}const k=a.slice(2);if(['json','replace','apply'].includes(k))o[k]=true;else if(values.has(k)&&argv[i+1]&&!argv[i+1].startsWith('--'))o[k.replace(/-([a-z])/g,(_,x)=>x.toUpperCase())]=argv[++i];else throw new core.DevKitError('ARGUMENT',`Unknown or incomplete option: ${a}`);}
+ for(let i=0;i<argv.length;i++){
+  const a=argv[i];
+  if(!a.startsWith('--')){pos.push(a);continue;}
+  const k=a.slice(2),hasValue=argv[i+1]&&!argv[i+1].startsWith('--');
+  if(k==='with-project'&&command==='preview'&&hasValue)(o.withProjects??=[]).push(argv[++i]);
+  else if(['json','replace','apply'].includes(k))o[k]=true;
+  else if(values.has(k)&&hasValue)o[k.replace(/-([a-z])/g,(_,x)=>x.toUpperCase())]=argv[++i];
+  else throw new core.DevKitError('ARGUMENT',`Unknown or incomplete option: ${a}`);
+ }
  o.log=s=>process.stderr.write(s);const controller=new AbortController();o.signal=controller.signal;process.once('SIGINT',()=>controller.abort());
  let result;
  if(command==='--version'){process.stdout.write(VERSION+'\n');return;}

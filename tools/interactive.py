@@ -1,6 +1,6 @@
 """Build the local interactive host using the firmware JS and UI engines."""
 from pathlib import Path
-import shutil, subprocess
+import re, shutil, subprocess
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 REPO=ROOT.parent/'DeskTile_System'
@@ -11,6 +11,85 @@ prelude=prelude.replace("OUT=ROOT/'build/renderer'", "OUT=ROOT/'build/interactiv
 exec(prelude, {'__file__':str(ROOT/'tools/renderer.py')})
 (OUT/'adapter.h').write_text((OUT/'preview.cpp').read_text(encoding='utf-8').split('int wmain(')[0],encoding='utf-8')
 shutil.copyfile(ROOT/'tools/interactive.cpp',OUT/'interactive.cpp')
+for name in ('preview_shell.h','preview_settings.h'):
+    shutil.copyfile(ROOT/'tools'/name,OUT/name)
+# Use the device scan compositor. The desktop has no DMA cache to preload.
+(OUT/'src/board').mkdir(parents=True,exist_ok=True)
+shutil.copyfile(REPO/'src/board/ScanWindow.h',OUT/'src/board/ScanWindow.h')
+scan=(REPO/'src/board/ScanWindow.cpp').read_text(encoding='utf-8')
+scan=re.sub(r'(?:Cache_Start_DCache_Preload|__builtin_prefetch)\([^;]+\);','(void)0;',scan)
+(OUT/'src/board/ScanWindow.cpp').write_text(scan,encoding='utf-8')
+(OUT/'esp_attr.h').write_text('#pragma once\n#define IRAM_ATTR\n',encoding='utf-8')
+(OUT/'rom').mkdir(exist_ok=True)
+(OUT/'rom/cache.h').write_text('#pragma once\n',encoding='utf-8')
+for part in ('system/DesktopGrid.h','system/DesktopEdit.h','system/DeskInitials.h',
+             'system/ControlCenter.h','system/ControlCenterView.h','system/SettingsPaths.h',
+             'system/SettingsCatalog.h','system/Navigation.h','system/ScreenCapture.h','system/PermissionDialogLayout.h','system/PermissionText.h',
+             'system/SystemText.h','system/SystemPageText.h','system/StatusNotifications.h',
+             'graphics/SystemSettingsPaint.h','graphics/StatusNotificationMasks.h','graphics/ControlIconMasks.h','graphics/DesktopEditIcons.h',
+             'graphics/NavigationRaster.h','graphics/ListRaster.h','graphics/ListScroll.h','graphics/Scrollbar.h',
+             'graphics/TextPreviewMask.h','graphics/ProgressIndicator.h','ui/Link.h',
+             'system/StorageSettings.h','system/ApplicationDetailsLayout.h',
+             'system/PermissionManagerView.h','system/PermissionIcons.h','package/PackageId.h'):
+    (OUT/'src'/part).parent.mkdir(exist_ok=True,parents=True)
+    shutil.copyfile(REPO/'src'/part,OUT/'src'/part)
+font_previews=(REPO/'src/graphics/WesternFontPreviewMasks.h').read_text(encoding='utf-8')
+# Transport Sans is not part of the DevKit. Do not copy its two preview masks.
+(OUT/'src/graphics/WesternFontPreviewMasks.h').write_text(
+    '\n'.join(line for line in font_previews.splitlines()
+              if not re.search(r'\bwesternPreview1_[01](?:Runs)?\b',line))+'\n',encoding='utf-8')
+# Keep the firmware's list geometry and hint/press helpers together. The full
+# controller also owns LCD DMA windows and persistent device configuration.
+system=REPO/'src/system'
+def between(file,start,end):
+    source=(system/file).read_text(encoding='utf8')
+    a=source.index(start)
+    return source[a:source.index(end,a)]
+scroll=(REPO/'src/graphics/ListScroll.h').read_text(encoding='utf-8')
+inertia=between('DeskTileSystemApp.cpp','    const float oldVelocity =','    const int limit = scrollLimit(inertiaMode_);')
+inertia=inertia[:inertia.index('    const float deceleration')]+\
+    '    const float deceleration = horizontal_ ? 6000.0f : 2400.0f;\n'+inertia[inertia.index('    const float friction'):]
+for source,target in {'scrollVelocity_':'velocity_','scrollPosition_':'position_',
+                      'dtMs':'dt','maxValue':'std::max','minValue':'std::min'}.items():
+    inertia=inertia.replace(source,target)
+scroll=scroll.replace('class ListScroll','class SystemListScroll').replace('std::abs(velocity_)<20','std::abs(velocity_)<15')
+scroll=scroll.replace('class SystemListScroll {','class SystemListScroll {\n    bool horizontal_;')
+scroll=scroll.replace('public:\n    int offset()', 'public:\n    explicit SystemListScroll(bool horizontal=false):horizontal_(horizontal){}\n    int offset()')
+scroll=scroll.replace('std::min<uint32_t>(32,now-frameAt_)','std::min<uint32_t>(horizontal_?160:40,now-frameAt_)')
+scroll=scroll.replace('        const uint32_t elapsed=now-movedAt_;',
+    '        if(before==offset_)return false;\n        const float limit=horizontal_?2400.0f:1800.0f;\n        const uint32_t elapsed=now-movedAt_;')
+scroll=scroll.replace('std::max(-1800.0f,std::min(1800.0f,','std::max(-limit,std::min(limit,')
+scroll=scroll.replace('if(tap||now-movedAt_>100)velocity_=0;',
+    'if(tap||std::abs(velocity_)<40||now-movedAt_>80)velocity_=0;')
+scroll=scroll.replace('position_+=velocity_*float(dt)/1000.0f;const int before=offset_;',inertia+'    const int before=offset_;')
+scroll=scroll.replace('else velocity_*=std::exp(-float(dt)/240.0f);','')
+scroll=scroll[scroll.index('class SystemListScroll'):]
+(OUT/'system_list_scroll.h').write_text('namespace desktile::ui {\n'+scroll,encoding='utf8')
+(OUT/'bar_layout.h').write_text('namespace desktile::settings_extra {\n'+between('SettingsExtras.h','using K=','inline void updateMark')+'}',encoding='utf8')
+extras=(system/'SettingsExtras.h').read_text(encoding='utf8')
+overview=extras[extras.index('struct RecentApp {'):extras.rindex('}')]
+# DevKit installs preview projects. Keep the device layout and privacy link,
+# omitting only its on-device installation row.
+overview=overview.replace('sectionEnd()+2*76','sectionEnd()+76').replace('i<2;++i','i<1;++i')
+(OUT/'apps_overview.h').write_text('#include "src/ui/Link.h"\nnamespace desktile::settings_extra {\n'+overview+'}',encoding='utf8')
+storage=between('StorageSettings.cpp','    const Rect &primary=','    const auto storageRow=')
+storage=storage.replace('configStore_.sdReady() && configStore_.sdTotalBytes()','totalBytes!=0')
+storage=storage.replace('storageSdUsed_,total=configStore_.sdTotalBytes()','usedBytes,total=totalBytes')
+storage=storage.replace('ui_support::kSettingsList.h','376')
+storage=storage.replace('drawStorageBar(storage_settings::usageBar,used,total);',
+    'ui::progressIndicator(canvas_,storage_settings::usageBar,std::max(double(used)/total,used?1.0/storage_settings::usageBar.w:0.0),ui::theme().raised,ui::theme().accent);')
+(OUT/'storage_primary.h').write_text(
+    '#include "src/graphics/ProgressIndicator.h"\n#include "src/system/StorageSettings.h"\n'
+    'namespace desktile::storage_settings {\ninline void previewPrimary(Canvas& canvas_,uint64_t usedBytes,uint64_t totalBytes){\n'
+    +storage+'}\n}',encoding='utf8')
+layout=between('DeskTileSystemApp.h','    struct DeskList {','    } deskList_;')
+group_bounds=between('AllApps.cpp','Rect DeskTileSystemApp::DeskList::groupBounds','int DeskTileSystemApp::DeskList::groupAt')
+group_hit=between('AllApps.cpp','int DeskTileSystemApp::DeskList::groupAt','Rect DeskTileSystemApp::deskListControl')
+layout=layout.replace('Rect groupBounds(int i)const;',group_bounds.replace('DeskTileSystemApp::DeskList::','').strip())
+layout=layout.replace('int groupAt(int x,int y)const;',group_hit.replace('DeskTileSystemApp::DeskList::','').strip())
+helpers=between('AllApps.cpp','constexpr ui::PopupMenuStyle menuStyle','\n}\n\nRect DeskTileSystemApp::deskAppsButton')
+button=between('AllApps.cpp','Rect DeskTileSystemApp::deskAppsButton','void DeskTileSystemApp::recordDeskLaunch')
+(OUT/'shell_layout.h').write_text(layout+'};\n'+helpers.replace("constexpr ui::PopupMenuStyle","static constexpr ui::PopupMenuStyle")+'\n'+button.replace('DeskTileSystemApp::',''),encoding='utf8')
 # Expose the actual QuickJS ceiling only in the desktop adapter.
 runner_header=OUT/'src/runtime/JavaScriptAppRunner.h'
 runner_source=(REPO/'src/runtime/JavaScriptAppRunner.h').read_text(encoding='utf-8')
@@ -73,6 +152,7 @@ sources=['runtime/NativeSdkHost.cpp','runtime/NativeAppRunner.cpp','runtime/Html
 args=' '.join('"src/'+n+'"' for n in sources)
 args+=' src/system/LocaleService.cpp src/storage/PrivateAppStorage.cpp'
 args+=' src/system/FileService.cpp'
+args+=' src/board/ScanWindow.cpp'
 # A desktop preview has no persistent system worker. FileService uses its real
 # private/user storage implementation; worker-backed copy reports unsupported.
 (OUT/'preview_tasks.cpp').write_text('#include "src/system/TaskRuntime.h"\nnamespace desktile { dt_result TaskRuntime::command(const runtime::AppContext &, const char *, const cJSON *, cJSON *&) { return DT_ERR_NOT_SUPPORTED; } }\n',encoding='utf-8')

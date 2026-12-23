@@ -1,0 +1,55 @@
+{
+  "manifest_version": 1,
+  "id": "com.example.desktile.samplesjs",
+  "name": {
+    "en": "DeskTile Samples",
+    "zh-CN": "DeskTile 示例",
+    "zh-HK": "DeskTile 範例"
+  },
+  "version": "1.0.0",
+  "version_code": 1,
+  "metadata": {
+    "author": "Caner"
+  },
+  "runtime": "javascript",
+  "entry": {
+    "document": "src/index.html",
+    "script": "src/main.js"
+  },
+  "sdk": {
+    "minimum": "1.1",
+    "target": "1.1"
+  },
+  "icons": {
+    "application": "assets/application.dti",
+    "tile": "assets/tile.dti"
+  },
+  "tile": {
+    "default_size": "2x2",
+    "supported_sizes": [
+      "2x2"
+    ]
+  },
+  "permissions": [
+    "notifications",
+    "control-center"
+  ],
+  "control_center": [
+    {
+      "id": "count",
+      "name": {
+        "en": "Count once",
+        "zh-CN": "计数一次",
+        "zh-HK": "計數一次"
+      }
+    },
+    {
+      "id": "show",
+      "name": {
+        "en": "Open counter",
+        "zh-CN": "打开计数器",
+        "zh-HK": "開啟計數器"
+      }
+    }
+  ]
+}

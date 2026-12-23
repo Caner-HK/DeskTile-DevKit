@@ -31,9 +31,9 @@ A toolchain error during Native builds opens Environment with **Retry build**. N
 
 ### Tool and SDK versions
 
-DevKit tool versions and SDK versions are recorded separately. This edition is **SDK 1.1, Tools 3**, with the VS Code/npm package version **1.1.0**. SDK **1.1** is bundled. SDK 1.0 projects remain supported. `desktile --version`, CLI environment results and release manifests show the SDK and tool revision separately.
+DevKit tool versions and SDK versions are recorded separately. This edition is **SDK 1.1, Tools 4**, with the VS Code/npm package version **1.1.1**. SDK **1.1** is bundled. SDK 1.0 projects remain supported. `desktile --version`, CLI environment results and release manifests show the SDK and tool revision separately.
 
-Tools 3 follows SDK 1.0 Tools 2. Tool revisions continue across SDK versions. Each tool release declares its supported SDKs. Applications select their SDK through `sdk.target` and manage their own `version` and `version_code`. Updating tools preserves the saved SDK path; developers can explicitly select another SDK supported by that release.
+Tools 4 follows SDK 1.1 Tools 3. Tool revisions continue across SDK versions. Each tool release declares its supported SDKs. Applications select their SDK through `sdk.target` and manage their own `version` and `version_code`. Updating tools preserves the saved SDK path; developers can explicitly select another SDK supported by that release.
 
 ### Check for updates
 
@@ -70,6 +70,14 @@ Esc goes back. Right click, F10 or App menu opens the native side menu with slid
 The toolbar uses the computer's system font. Preview fonts include MiSans, Cabin, Noto Sans and Source Serif 4. Device Transport Sans maps to MiSans in the preview distribution.
 
 Host metrics show draw FPS, application update time, paint time and scroll-cache use; JavaScript also shows its memory limit. 15/30/60 FPS limits help inspect low-frame-rate behavior. Measure ESP32 CPU, PSRAM, SD and radio performance on the device.
+
+The main project opens automatically. Press Esc or use the app's exit action to return to the simulated desktop. Open All apps from the desktop arrow, or pull down from the status bar. Additional projects can be selected from other folders in a multi-root VS Code workspace. From the CLI, repeat `--with-project` for each additional project.
+
+```sh
+desktile preview ./samples-js --with-project ./samples-native
+```
+
+Preview Settings keeps desktop, Control Center, theme, accent and fonts in **Personalization**, and language, status bar and clock in **System**. **Apps**, **Privacy**, **Storage** and **About** expose the local preview data. Settings for hardware and updates are available on the device. Projects in the same session share the main project's simulated user directory and shared calendar/task services. Each app keeps its private records in its own project. Desktop tile placement is saved per main project. Control Center, simulated permission decisions and the simplified Settings changes apply to the current session.
 
 ### Persistence and simulated services
 

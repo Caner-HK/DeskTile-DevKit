@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.1]
+
+SDK 1.1, Tools 4. SDK 1.0 projects remain supported.
+
+- Fixed a Windows preview crash when interacting with toolbar checkboxes after exiting and reopening an application.
+- Restored the divider beneath the 24-hour time switch in the preview's Date and time settings.
+- Matched the device's default status bar clock: AM and PM labels remain off until enabled in Status bar settings.
+- Added a real-window regression test for repeated app relaunches and mouse, keyboard and accessibility toggle events.
+- Run JavaScript and Native projects in one local session, with a desktop, All apps, and app exit and relaunch.
+- Preview the status bar, two-stage Control Center and notifications, including cross-app activation.
+- Use the preview Settings app with the device's category hierarchy and shared components.
+- Build the JavaScript and Native DeskTile Samples and follow the offline multi-project guide.
+- Use the device scan compositor for Control Center paging, notifications, screenshots and desktop transitions. Reuse the firmware's alphabetic index and sticky app-list headings.
+
 ## [1.1.0] - 2026-12-22
 
 SDK 1.1, Tools 3. Existing SDK 1.0 projects remain supported.

@@ -54,6 +54,10 @@
             "link": "/examples/index.md"
           },
           {
+            "text": "DeskTile 示例",
+            "link": "/examples/samples.md"
+          },
+          {
             "text": "便签示例",
             "link": "/examples/notes.md"
           },

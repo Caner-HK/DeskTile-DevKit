@@ -29,6 +29,47 @@ def stage_toast():
                 info=zipfile.ZipInfo('toast-js/'+path.relative_to(target).as_posix())
                 archive.writestr(info,path.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
 
+def stage_samples():
+    downloads=ROOT/'docs/.vuepress/public/downloads'
+    for runtime,template in [('js','scaffold-js'),('native','scaffold-native')]:
+        name=f'samples-{runtime}'
+        target=DEST/'examples'/name
+        scaffold=DEST/'examples'/template
+        for entry in ('assets','LICENSE','NOTICE'):
+            copy(scaffold/entry,target/entry)
+        if runtime=='js':
+            copy(scaffold/'ui',target/'ui')
+        copy(ROOT/'examples'/name,target)
+        path=target/'manifest.json'
+        manifest=json.loads((scaffold/'manifest.json').read_text(encoding='utf-8'))
+        localized={'en':'DeskTile Samples','zh-CN':'DeskTile 示例','zh-HK':'DeskTile 範例'}
+        if runtime=='native':
+            localized={key:value+' (Native)' for key,value in localized.items()}
+        manifest.update(id=f'com.example.desktile.samples{runtime}',name=localized,
+                        permissions=['notifications','control-center'],
+                        sdk={'minimum':'1.1','target':'1.1'})
+        manifest['control_center']=[
+            {'id':'count','name':{'en':'Count once','zh-CN':'计数一次','zh-HK':'計數一次'}},
+            {'id':'show','name':{'en':'Open counter','zh-CN':'打开计数器','zh-HK':'開啟計數器'}}]
+        path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        if runtime=='js':
+            markup=(scaffold/'src/index.html').read_text(encoding='utf-8')
+            (target/'src/index.html').write_text(markup.replace('阅读手册','DeskTile Samples'),encoding='utf-8')
+        (target/'README.md').write_text(
+            '# DeskTile Samples\n\nRun `desktile preview .` to try the counter, reminders and system actions. '
+            'Run `desktile build .` to create the application package. Native preview requires MSVC, '
+            'and Native device builds use the ESP32-S3 compiler.\n\n'
+            'See the DeskTile Samples guide in the offline development documentation for multi-project preview.\n',
+            encoding='utf-8')
+        (target/'desktile.json').write_text(json.dumps({
+            'sdk':manifest['sdk']['target'],'target':'portable' if runtime=='js' else 'esp32s3'
+        })+'\n',encoding='utf-8')
+        with zipfile.ZipFile(downloads/(name+'.zip'),'w',zipfile.ZIP_DEFLATED) as archive:
+            for file in sorted(target.rglob('*')):
+                if file.is_file():
+                    info=zipfile.ZipInfo(name+'/'+file.relative_to(target).as_posix())
+                    archive.writestr(info,file.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+
 def stage_version():
     config=json.loads((ROOT/'package.json').read_text(encoding='utf-8'))
     version=config['desktileSdk']['default']
@@ -115,6 +156,7 @@ def main():
     cairosvg.svg2png(bytestring=mark.replace('<svg ','<svg fill="#ff9900" ',1).encode(),output_width=128,output_height=128,write_to=str(ROOT/'assets/logo.png'))
     copy(ROOT/'assets/logo.png',public/'favicon.png')
     stage_toast()
+    stage_samples()
     stage_version()
 
 if __name__=='__main__':main()

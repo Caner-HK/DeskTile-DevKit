@@ -2,9 +2,9 @@
   "name": "desktile-devkit",
   "displayName": "DeskTile DevKit",
   "description": "%description%",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "desktileSdk": {
-    "toolRevision": 3,
+    "toolRevision": 4,
     "default": "1.1",
     "supported": ["1.0", "1.1"]
   },

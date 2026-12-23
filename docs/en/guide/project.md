@@ -21,7 +21,7 @@ An application consists of a manifest, code and resources. The `.dtapp` containe
 
 Declare the package ID, localized name, author, version, runtime, entry, icons, permissions and SDK requirements. Keep the package ID stable across updates. `version` is human-readable; `version_code` orders updates. SDK `minimum` and `target` default to `1.1`. Query optional capabilities at runtime.
 
-Tools 3 builds SDK 1.0 and 1.1 projects. Keep `minimum` at or below `target`. Existing 1.0 apps can keep their manifests. For [Control Center actions](../services/permissions.md#control-center), set both versions to `1.1`. [Download the manifest schema](/api-source/manifest.schema.json).
+Tools 4 builds SDK 1.0 and 1.1 projects. Keep `minimum` at or below `target`. Existing 1.0 apps can keep their manifests. For [Control Center actions](../services/permissions.md#control-center), set both versions to `1.1`. [Download the manifest schema](/api-source/manifest.schema.json).
 
 ## Pages and logic
 

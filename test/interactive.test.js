@@ -4,10 +4,191 @@ const kit=path.resolve(__dirname,'..'),exe=path.join(kit,'renderer/interactive.e
 const available=process.platform==='win32'&&fs.existsSync(exe);
 const {buildNativePreview}=require('../lib/native-preview'),core=require('../lib/core');
 function sandbox(sample){const fixtures=path.join(kit,'build/interactive-fixtures');fs.mkdirSync(fixtures,{recursive:true});const root=fs.mkdtempSync(path.join(fixtures,'app-'));fs.cpSync(path.join(kit,'sdk-bundle/examples',sample),root,{recursive:true,filter:p=>!p.includes(path.sep+'.desktile')&&!p.includes(path.sep+'dist')});return root;}
-function run(root,steps,locale='en-US',theme='light'){const f=path.join(root,'scenario.json');fs.writeFileSync(f,JSON.stringify(steps));const r=spawnSync(exe,[root,path.join(kit,'renderer/ui-fonts.pack'),locale,theme,f],{encoding:'utf8',timeout:60000,windowsHide:true});assert.equal(r.status,0,r.stdout+'\n'+r.stderr);}
+function run(root,steps,locale='en-US',theme='light',env=process.env){const f=path.join(root,'scenario.json');fs.writeFileSync(f,JSON.stringify(steps));const r=spawnSync(exe,[root,path.join(kit,'renderer/ui-fonts.pack'),locale,theme,f],{encoding:'utf8',env,timeout:60000,windowsHide:true});assert.equal(r.status,0,r.stdout+'\n'+r.stderr);}
 function snapshot(root,name){return {action:'save',path:path.join(root,name)};}
 function rows(root,name){return JSON.parse(fs.readFileSync(path.join(root,name+'.json'),'utf8'));}
 function point(row){assert.ok(row,'Expected component in actual layout');return {action:'tap',x:row.x+Math.floor(row.width/2),y:row.y+Math.floor(row.height/2)};}
+
+test('bundled JavaScript and Native samples share the desktop and dispatch a cold Control Center action',{skip:!available},async()=>{
+ const js=sandbox('samples-js'),native=sandbox('samples-native');
+ const tap=(x,y)=>({action:'tap',x,y});
+ const drag=(x,y,toX,toY)=>[
+  {action:'down',x,y},{action:'move',x:toX,y:toY},{action:'up',x:toX,y:toY},
+  {action:'wait',ms:320}
+ ];
+ const allow={action:'permission',allow:1};
+ const back={action:'back'};
+ const rise=drag(400,440,400,180);
+ const pull=drag(400,4,400,440);
+ const count=Buffer.from('count').toString('hex');
+ function saved(root,id){return fs.readFileSync(path.join(root,'.desktile/preview-data',id,'private',count));}
+ try {
+  await buildNativePreview(native,core.sdkRoot(),core.run);
+  run(js,[
+   tap(155,327),allow,{action:'wait',ms:300},...pull,tap(240,264),{action:'wait',ms:250},
+   tap(160,402),allow,back,
+   tap(277,155),tap(225,142),...rise,...rise,tap(216,370),...rise,...rise,tap(760,382),
+   back,back,back,...pull,...drag(140,70,7,70),tap(85,86),{action:'wait',ms:250},back,
+   tap(75,345),tap(160,225),back
+  ],'en-US','light',{
+   ...process.env,DESKTILE_PREVIEW_PROJECTS_JSON:JSON.stringify([native]),
+   DESKTILE_PREVIEW_CONFIG_DIR:path.join(js,'preferences')
+  });
+  assert.equal(saved(js,'com.example.desktile.samplesjs').toString(),'1');
+  assert.equal(saved(native,'com.example.desktile.samplesnative').readUInt32LE(),1);
+ } finally {
+  fs.rmSync(js,{recursive:true,force:true});
+  fs.rmSync(native,{recursive:true,force:true});
+ }
+});
+
+test('Control Center preserves both endpoint frames, including release and return to page one',{skip:!available},()=>{
+ const root=sandbox('timer-js');
+ const tap=(x,y)=>({action:'tap',x,y});
+ const wait=(ms=320)=>({action:'wait',ms});
+ const pointer=(action,x,y)=>({action,x,y,ms:1});
+ const save=name=>snapshot(root,name);
+ const rise=[pointer('down',400,440),pointer('move',400,180),pointer('up',400,180),wait()];
+ const pull=[pointer('down',400,4),pointer('move',400,440),pointer('up',400,440),wait()];
+ const tiles=name=>fs.readFileSync(path.join(root,name+'.rgb565')).subarray(48*1600,140*1600);
+ try {
+  run(root,[
+   {action:'back'},tap(747,67),wait(390),tap(227,128),tap(225,142),...rise,...rise,
+   tap(216,370),...rise,...rise,tap(760,192),
+   {action:'back'},{action:'back'},{action:'back'},...pull,save('first'),
+   pointer('down',760,78),pointer('move',420,78),save('mid-forward'),
+   pointer('move',-40,78),save('end-forward'),pointer('up',-40,78),save('released-forward'),wait(),save('second'),
+   pointer('down',48,78),pointer('move',108,78),save('short-drag'),
+   pointer('up',108,78),wait(),save('short-return'),
+   pointer('down',48,78),pointer('move',848,78),save('end-back'),
+   pointer('up',848,78),save('released-back'),wait(),save('returned-first'),
+  ],'en-US','light',{...process.env,DESKTILE_PREVIEW_PROJECTS_JSON:'[]',
+     DESKTILE_PREVIEW_CONFIG_DIR:path.join(root,'prefs')});
+  assert.notDeepEqual(tiles('first'),tiles('second'),'The preview must have both control pages');
+  assert.ok(!tiles('mid-forward').equals(tiles('first')));
+  assert.ok(!tiles('mid-forward').equals(tiles('second')));
+  assert.ok(tiles('end-forward').equals(tiles('second')),'Endpoint 800 must already show page two');
+  assert.ok(tiles('released-forward').equals(tiles('second')),'Release must not repaint page one');
+  assert.ok(!tiles('short-drag').equals(tiles('second')));
+  assert.ok(tiles('short-return').equals(tiles('second')));
+  assert.ok(tiles('end-back').equals(tiles('first')),'Endpoint 0 must already show page one');
+  assert.ok(tiles('released-back').equals(tiles('first')),'Release must not repaint page two');
+  assert.ok(tiles('returned-first').equals(tiles('first')));
+ } finally {fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('status bar survives app exit, desktop navigation and control center dismissal',{skip:!available},()=>{
+ const root=sandbox('timer-js');
+ const save=name=>({action:'save',path:path.join(root,name)});
+ const tap=(x,y)=>({action:'tap',x,y});
+ const drag=(start,end)=>['down','move','up'].map((action,index)=>({action,x:350,y:index===0?start:end}));
+ const wait={action:'wait',ms:300};
+ try {
+  for(const theme of ['light','dark']){
+   run(root,[
+    {action:'back'},wait,save('desktop'),tap(748,68),save('desktop-slide'),
+    {action:'wait',ms:400},save('apps'),
+    ...drag(4,440),wait,save('center'),...drag(463,20),wait,save('dismissed'),
+   ],'en-US',theme);
+   function frame(name){return fs.readFileSync(path.join(root,name+'.rgb565'));}
+   for(const name of ['desktop','apps','center','dismissed']){
+    const pixels=frame(name);
+    const background=pixels.readUInt16LE(2*550);
+    for(const [left,right] of [[14,100],[659,790]]){
+     let foreground=0;
+     for(let y=0;y<32;y++)for(let x=left;x<right;x++)
+      if(pixels.readUInt16LE(2*(800*y+x))!==background)foreground++;
+     assert.ok(foreground>100,`${theme}/${name}: missing clock or connectivity indicators`);
+    }
+   }
+   const body=name=>frame(name).subarray(32*1600);
+   assert.notDeepEqual(body('desktop-slide'),body('desktop'));
+   assert.notDeepEqual(body('desktop-slide'),body('apps'));
+   assert.deepEqual(frame('apps').subarray(2*660,800*64),frame('dismissed').subarray(2*660,800*64));
+  }
+ } finally {fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('All apps index and both screenshot routes use firmware presentation',{skip:!available},()=>{
+ const root=sandbox('timer-js');
+ const tap=(x,y)=>({action:'tap',x,y});
+ const wait=(ms=360)=>({action:'wait',ms});
+ const save=name=>snapshot(root,name);
+ const pull=y=>[
+  {action:'down',x:380,y:4},{action:'move',x:380,y},{action:'up',x:380,y},wait()
+ ];
+ try {
+  run(root,[
+   {action:'back'},tap(748,66),wait(400),save('list'),
+   tap(120,64),wait(),save('index'),
+   {action:'back'},save('list-again'),
+   ...pull(440),tap(705,85),wait(),save('full-after-shot'),
+   {action:'back'},wait(),...pull(180),tap(705,85),wait(600),save('compact-after-shot'),
+  ],'en-US','dark',{
+   ...process.env,DESKTILE_PREVIEW_PROJECTS_JSON:'[]',DESKTILE_PREVIEW_CONFIG_DIR:path.join(root,'prefs')
+  });
+  const body=name=>fs.readFileSync(path.join(root,name+'.rgb565')).subarray(32*1600);
+  assert.ok(!body('index').equals(body('list')),'The letter index must change the All apps surface');
+  assert.ok(body('list-again').equals(body('list')),'Closing the index must restore the list');
+  assert.ok(body('compact-after-shot').equals(body('list')),'Compact capture must close the panel before saving');
+  const dir=path.join(root,'.desktile/preview-data/system/desktile/user/Pictures/Screenshots');
+  const captures=fs.readdirSync(dir);
+  assert.equal(captures.length,2);
+  for(const name of captures){
+   const png=fs.readFileSync(path.join(dir,name));
+   assert.equal(png.subarray(1,4).toString(),'PNG');
+   assert.equal(png.readUInt32BE(16),800);
+   assert.equal(png.readUInt32BE(20),480);
+  }
+  assert.ok(captures.some(name=>name.startsWith('ControlCenter-')));
+  assert.ok(captures.some(name=>name.startsWith('Apps-')));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('preview authorization uses the firmware permission dialog and handles its Allow button',{skip:!available},()=>{
+ const root=sandbox('samples-js');
+ const tap=(x,y)=>({action:'tap',x,y});
+ const wait={action:'wait',ms:380};
+ try {
+  run(root,[
+   snapshot(root,'sample'),tap(160,327),wait,snapshot(root,'permission-dialog'),
+   tap(540,352),wait,snapshot(root,'posted-banner'),
+   {action:'down',x:220,y:52},{action:'move',x:220,y:230},{action:'up',x:220,y:230},
+   wait,snapshot(root,'full-notification')
+  ],'en-US','light');
+  const pixels=name=>fs.readFileSync(path.join(root,name+'.rgb565'));
+  assert.ok(!pixels('sample').equals(pixels('permission-dialog')),'A visible system dialog must cover the app');
+  assert.ok(!pixels('permission-dialog').equals(pixels('posted-banner')),'Allow must close the dialog');
+  // The notification is present after dragging down from its banner. It
+  // includes the accent tile in the first notification row.
+  assert.equal(pixels('full-notification').readUInt16LE((260*800+30)*2),0xfcc0);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('appearance long press routes to Personalization and desktop drag has a distinct settle frame',{skip:!available},()=>{
+ const root=sandbox('timer-js'),save=name=>snapshot(root,name);
+ const pointer=(action,x,y)=>({action,x,y});
+ const wait=ms=>({action:'wait',ms});
+ try {
+  run(root,[
+   {action:'back'},wait(240),save('desktop'),
+   pointer('down',400,4),pointer('move',400,180),pointer('up',400,180),wait(390),
+   pointer('down',360,85),wait(540),pointer('up',360,85),wait(310),save('appearance'),
+   {action:'back'},{action:'back'},save('returned'),
+   pointer('down',96,152),wait(560),save('edit'),
+   pointer('move',180,260),wait(40),pointer('up',180,260),save('settling'),wait(250),save('settled'),
+   {action:'back'},wait(250),save('finished')
+  ],'en-US','light',{...process.env,DESKTILE_PREVIEW_PROJECTS_JSON:'[]',
+    DESKTILE_PREVIEW_CONFIG_DIR:path.join(root,'prefs')});
+  const body=name=>fs.readFileSync(path.join(root,name+'.rgb565')).subarray(32*1600);
+  assert.ok(!body('appearance').equals(body('desktop')));
+  assert.equal(body('appearance').readUInt16LE((115-32)*1600+200*2),0xffff);
+  assert.ok(body('returned').equals(body('desktop')));
+  assert.ok(!body('edit').equals(body('desktop')));
+  assert.ok(!body('settling').equals(body('settled')));
+  assert.ok(!body('finished').equals(body('settled')));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
 
 test('JS and Native templates switch system languages live and animate Large text',{skip:!available},async()=>{
  for(const kind of ['javascript','native']){
@@ -105,6 +286,18 @@ test('desktop animation presentation follows the selected frame rate',{skip:!ava
 test('flat toolbar uses system font and exports actual GDI controls with full labels',{skip:!available},()=>{
  const root=sandbox('timer-js'),out=path.join(kit,'build/interactive-evidence');fs.mkdirSync(out,{recursive:true});
  try{run(root,[{action:'chrome',path:path.join(out,'toolbar.bmp')},{action:'tool',id:202},{action:'tool',id:203},{action:'chrome',path:path.join(out,'toolbar-selected.bmp')}]);const a=fs.readFileSync(path.join(out,'toolbar.bmp')),b=fs.readFileSync(path.join(out,'toolbar-selected.bmp'));assert.equal(a.toString('ascii',0,2),'BM');assert.notDeepEqual(a,b);}finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('real window toolbar remains bound to the current host after repeated app relaunches',{skip:!available},()=>{
+ const root=sandbox('timer-js');
+ try{
+  const result=spawnSync('python',[path.join(__dirname,'preview-window-input.py'),exe,root],{
+   encoding:'utf8',timeout:45000,windowsHide:true,
+  });
+  assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
+  assert.match(result.stdout,/Relaunch 8: keyboard, mouse and accessibility OK/);
+  assert.match(result.stdout,/Normal window close: exit 0/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 test('Timer recent durations render through QuickJS and persist start-only ordering',{skip:!available},()=>{
  const root=sandbox('timer-js');

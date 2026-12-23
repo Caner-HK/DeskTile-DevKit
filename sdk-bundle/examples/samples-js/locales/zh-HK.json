@@ -1,0 +1,22 @@
+{
+  "title": "DeskTile 範例",
+  "counter": "計數器",
+  "count": "計數一次",
+  "reminder": "傳送提醒",
+  "controls": "新增至控制中心",
+  "toast": "顯示提示",
+  "reset": "重設計數",
+  "ready": "計數會自動儲存。",
+  "failed": "暫時無法完成操作。",
+  "notificationBody": "輕觸返回計數器。",
+  "notificationReason": "允許 DeskTile 範例傳送提醒。",
+  "centerReason": "允許從控制中心開啟計數器。",
+  "posted": "提醒已傳送。",
+  "denied": "尚未授權。",
+  "authorized": "在「設定 → 個人化 → 控制中心」新增操作。",
+  "feedback": "計數器已就緒。",
+  "open": "開啟",
+  "toastOpened": "已開啟提示。",
+  "opened": "已返回計數器。",
+  "counted": "已從控制中心加入計數。"
+}

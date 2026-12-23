@@ -69,11 +69,13 @@ public:
   const int y=motion.position(now),source=std::max(0,-y),height=88-source;
   if(height>0)memcpy(screen,raster.data()+source*800,size_t(height)*800*sizeof(uint16_t));
  }
- template<class Activate>bool pointer(Queue&q,int kind,int x,int y,uint32_t now,bool blocked,Activate activate){
+ template<class Activate,class Expand>bool pointer(Queue&q,int kind,int x,int y,uint32_t now,bool blocked,Activate activate,Expand expand){
   if(kind==0){if(blocked||!visible.token||y<0||y>=88+motion.position(now)||x<0||x>=800)return false;pressed=true;dragged=false;pressX=x;pressY=y;q.hold(true,now);return true;}
   if(!pressed)return false;
   if(abs(x-pressX)>16||abs(y-pressY)>16)dragged=true;
-  if(kind==2){pressed=false;const auto*head=q.front();if(!blocked&&head&&head->token==visible.token){const auto item=visible;q.dismiss(item.token,now);if(!dragged)activate(item);}q.hold(false,now);}
+  if(kind==2){pressed=false;const auto*head=q.front();if(!blocked&&head&&head->token==visible.token){const auto item=visible;
+   if(dragged&&y-pressY>16&&y-pressY>abs(x-pressX))expand();
+   else {q.dismiss(item.token,now);if(!dragged)activate(item);}}q.hold(false,now);}
   return true;
  }
 };

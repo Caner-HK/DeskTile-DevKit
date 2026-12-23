@@ -39,6 +39,7 @@
  "Application package built.": "应用安装包已生成。",
  "Show Package": "显示安装包",
  "DeskTile local preview is running": "DeskTile 本地预览正在运行",
+ "Additional DeskTile preview projects": "选择一同预览的 DeskTile 项目",
  "Rendering static markup": "正在生成静态界面图片",
  "No serial ports found.": "未找到串口。",
  "DeskTile serial port": "DeskTile 串口",
